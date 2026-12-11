@@ -2,7 +2,7 @@
 
 Paquete de R para analizar el potencial de **Sistemas Productivos Locales (SPL)** a nivel departamental en Colombia.
 
-> **Estado:** versión 0.1.0, fase 1 (datos e infraestructura). Las estadísticas de especialización, el análisis municipal y la articulación productiva llegarán en las fases 2 a 4.
+> **Estado:** versión 0.2.0. Fase 1 (datos e infraestructura) y fase 2 (perfil y estadísticas departamentales). El análisis municipal y la articulación productiva llegarán en las fases 3 y 4.
 
 ## Objetivo
 
@@ -43,7 +43,35 @@ Todas las tablas usan los códigos DIVIPOLA (2 dígitos para departamento, 5 par
 | `spl_fuentes()` | Lista de fuentes y direcciones de descarga | |
 | `spl_cache_dir()` / `spl_cache_limpiar()` | Ubicación y limpieza de la caché local | |
 
-### Ejemplo
+## Fase 2: perfil y estadísticas departamentales
+
+| Función | Qué hace |
+|---|---|
+| `spl_lq()` | Cociente de localización, LQ simétrico y, para conteos, intervalo de confianza (Moineddin et al., 2003) |
+| `spl_slq()` | LQ simétrico, (LQ − 1)/(LQ + 1) |
+| `spl_krugman()` | Índice de disimilitud estructural de Krugman frente al resto del país |
+| `spl_hhi()` | Concentración de Herfindahl-Hirschman (sectores, municipios, productos) |
+| `spl_vcr()` | Ventaja comparativa revelada de Balassa y su versión simétrica |
+| `spl_ranking()` | Posición del departamento frente a los demás |
+| `spl_perfil()` | Perfil del departamento en un solo objeto; `print()` da un resumen |
+| `spl_perfil_reporte()` | Reporte HTML del departamento |
+| `spl_grafico_estructura()` | Participaciones sectoriales del depto frente a Colombia, con LQ |
+| `spl_mapa_depto()` | Mapa de departamentos para cualquier indicador |
+
+```r
+p <- spl_perfil("Atlántico")
+p                              # resumen en consola
+spl_grafico_estructura(p)
+spl_perfil_reporte("Atlántico") # perfil_08.html
+
+# LQ de todos los departamentos con el PIB y mapa de la industria
+pib <- spl_datos_pib()
+sect <- pib[!pib$cod_actividad %in% c("VA", "IMP", "PIB"), ]
+lq <- spl_lq(sect, valor, cod_actividad, cod_depto)
+spl_mapa_depto(lq[lq$cod_actividad == "C", ], slq, centro = 0, destacar = "Atlántico")
+```
+
+### Ejemplo de la fase 1
 
 ```r
 library(splcolombia)

@@ -1,3 +1,12 @@
+# splcolombia 0.2.0
+
+Fase 2: perfil y estadísticas departamentales.
+
+* Indicadores: `spl_lq()` (con intervalo de confianza para conteos),
+  `spl_slq()`, `spl_krugman()`, `spl_hhi()`, `spl_vcr()` y `spl_ranking()`.
+* Perfil departamental: `spl_perfil()` y su reporte HTML `spl_perfil_reporte()`.
+* Gráficos: `spl_grafico_estructura()` y `spl_mapa_depto()`.
+
 # splcolombia 0.1.0
 
 Primera versión (fase 1: datos e infraestructura).

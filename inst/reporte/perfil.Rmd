@@ -1,0 +1,125 @@
+---
+title: "Perfil económico departamental"
+output:
+  html_document:
+    toc: true
+    toc_float:
+      collapsed: false
+params:
+  depto: "Atlántico"
+  empresas: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5.5)
+library(splcolombia)
+perfil <- spl_perfil(params$depto, empresas = params$empresas)
+fmt <- function(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+options(knitr.kable.NA = "")
+tabla <- function(df, digitos = 2) knitr::kable(df, format.args = list(big.mark = ".", decimal.mark = ","), digits = digitos)
+```
+
+# `r perfil$depto`
+
+Reporte generado con el paquete **splcolombia** el `r format(Sys.Date(), "%d/%m/%Y")`.
+
+```{r resumen, results='asis'}
+p <- perfil$poblacion
+t <- perfil$pib_total
+if (!is.null(p) && nrow(p)) {
+  cat(sprintf("- **Población %s:** %s habitantes, %s%% en centros poblados y rural disperso.\n",
+              p$anio, fmt(p$pob_total, 0), fmt(p$pct_rural)))
+  if (!is.null(p$densidad)) cat(sprintf("- **Densidad:** %s hab/km².\n", fmt(p$densidad)))
+}
+if (!is.null(t) && nrow(t)) {
+  cat(sprintf("- **PIB %s:** %s miles de millones de pesos (%s%% del país).\n",
+              t$anio, fmt(t$valor, 0), fmt(t$part_nacional)))
+  if (!is.null(t$pib_pc_millones)) cat(sprintf("- **PIB por habitante:** %s millones de pesos.\n", fmt(t$pib_pc_millones)))
+}
+```
+
+## Estructura productiva y especialización
+
+```{r estructura}
+if (!is.null(perfil$pib)) spl_grafico_estructura(perfil)
+```
+
+```{r tabla-pib}
+if (!is.null(perfil$pib)) {
+  d <- perfil$pib
+  tabla(data.frame(Actividad = paste(d$cod_actividad, d$actividad),
+                   `VA (miles de millones)` = d$valor, `% depto` = 100 * d$part_depto,
+                   `% nacional` = 100 * d$part_nacional, LQ = d$lq, SLQ = d$slq, check.names = FALSE),
+        digitos = c(0, 0, 1, 1, 2, 3))
+}
+```
+
+```{r estructura-indices, results='asis'}
+e <- perfil$estructura
+if (!is.null(e) && nrow(e)) {
+  cat(sprintf("Índice de Krugman frente al resto del país: **%s** (0 = estructura idéntica, 2 = completamente distinta). HHI de la estructura sectorial: **%s** (equivale a %s sectores de igual tamaño).\n",
+              fmt(e$krugman, 3), fmt(e$hhi, 3), fmt(e$n_equivalente)))
+}
+```
+
+## Tejido empresarial
+
+```{r empresas}
+if (!is.null(perfil$empresas)) {
+  d <- perfil$empresas
+  tabla(data.frame(Sección = d$seccion, Sociedades = d$empresas, `% depto` = 100 * d$part_depto,
+                   LQ = d$lq, `IC inf.` = d$lq_inf, `IC sup.` = d$lq_sup,
+                   Clasificación = d$clasificacion, check.names = FALSE),
+        digitos = c(0, 0, 1, 2, 2, 2, 0))
+} else {
+  cat("Bloque no incluido.")
+}
+```
+
+LQ calculado con el número de sociedades que reportan a la Superintendencia de Sociedades (domicilio principal), con intervalo de confianza al 95 % (Moineddin et al., 2003).
+
+## Comercio exterior
+
+```{r comercio}
+if (!is.null(perfil$comercio) && nrow(perfil$comercio)) {
+  d <- perfil$comercio
+  tabla(data.frame(Flujo = ifelse(d$flujo == "x", "Exportaciones (sin petróleo)", "Importaciones"),
+                   Periodo = paste(d$periodo, d$anio), `Millones de USD` = d$valor_miles_usd / 1000,
+                   `% del país` = d$participacion, check.names = FALSE), digitos = c(0, 0, 1, 2))
+}
+```
+
+## Condiciones sociales
+
+```{r social}
+if (!is.null(perfil$social) && nrow(perfil$social)) {
+  s <- perfil$social
+  tabla(data.frame(Indicador = c("Pobreza monetaria (%)", "Pobreza extrema (%)", "Gini", "IPM total (%)", "IPM cabeceras (%)", "IPM rural (%)"),
+                   Valor = c(s$pobreza_monetaria, s$pobreza_extrema, s$gini, s$ipm, s$ipm_cabecera, s$ipm_rural)),
+        digitos = 3)
+}
+```
+
+## Municipios
+
+```{r municipios, results='asis'}
+m <- perfil$municipios
+if (!is.null(m)) {
+  cat(sprintf("El departamento tiene %d municipios. %s concentra el %s%% del valor agregado municipal (%s) y los tres primeros el %s%%. El HHI entre municipios es %s, equivalente a %s municipios de igual tamaño.\n",
+              m$n_mpios, m$mpio_principal, fmt(m$part_principal), m$anio, fmt(m$part_top3), fmt(m$hhi, 3), fmt(m$n_equivalente)))
+}
+```
+
+## Fuentes
+
+```{r fuentes}
+f <- spl_fuentes()
+tabla(data.frame(Fuente = f$descripcion, Entidad = f$entidad))
+```
+
+```{r errores, results='asis'}
+if (length(perfil$errores)) {
+  cat("\n**Bloques no disponibles:**\n\n")
+  for (n in names(perfil$errores)) cat(sprintf("- %s: %s\n", n, perfil$errores[[n]]))
+}
+```

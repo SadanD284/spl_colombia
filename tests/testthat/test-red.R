@@ -35,3 +35,13 @@ test_that("indicadores sociales y comercio por departamento", {
   x <- spl_datos_comercio("x")
   expect_equal(length(unique(x$cod_depto)), 33)
 })
+
+test_that("el perfil departamental se arma y se imprime", {
+  skip_red()
+  p <- spl_perfil("Atlántico", empresas = FALSE)
+  expect_s3_class(p, "spl_perfil")
+  expect_equal(nrow(p$pib), 12)
+  expect_length(p$errores, 0)
+  expect_message(print(p), "Atl")
+  expect_s3_class(spl_grafico_estructura(p), "ggplot")
+})
