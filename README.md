@@ -1,32 +1,89 @@
-# spl_colombia
+# splcolombia
 
 Paquete de R para analizar el potencial de **Sistemas Productivos Locales (SPL)** a nivel departamental en Colombia.
 
-> **Estado:** en desarrollo inicial. Aún no hay funciones disponibles.
+> **Estado:** versión 0.1.0, fase 1 (datos e infraestructura). Las estadísticas de especialización, el análisis municipal y la articulación productiva llegarán en las fases 2 a 4.
 
 ## Objetivo
 
 Ofrecer herramientas reproducibles para identificar y caracterizar aglomeraciones productivas en los departamentos de Colombia, articulando información económica, territorial y empresarial. El paquete está pensado para uso docente (cursos de maestría, con ejecución en Google Colab) y para investigación en economía regional y urbana.
 
-## Componentes previstos
-
-1. **Perfil departamental.** PIB por actividad, empleo sectorial, comercio exterior, población y ruralidad, tejido empresarial, capital humano, pobreza y competitividad.
-2. **Datos municipales.** Valor agregado municipal, empresas de Supersociedades (con foco en pymes) y flujos de carga (RNDC).
-3. **Estadísticas de especialización y concentración.**
-   - Departamentos: cociente de localización (LQ), SLQ e IEPT.
-   - Municipios dentro del departamento elegido: I de Moran global y LISA.
-4. **Articulación productiva potencial.** Matriz insumo-producto regionalizada (FLQ de Flegg) y red de empresas en el departamento.
-
-## Instalación (cuando esté disponible)
+## Instalación
 
 ```r
 # install.packages("pak")
 pak::pak("SadanD284/spl_colombia")
 ```
 
-## Fuentes de información
+En Google Colab (entorno R) se instala igual. Para que las descargas no se repitan en cada sesión, se puede guardar la caché en Google Drive:
 
-DANE, Supersociedades, RUES, SNIES, ICFES, RNDC, entre otras fuentes oficiales de Colombia.
+```r
+options(splcolombia.cache = "/content/drive/MyDrive/splcolombia_cache")
+```
+
+## Fase 1: datos e infraestructura
+
+Todas las tablas usan los códigos DIVIPOLA (2 dígitos para departamento, 5 para municipio) como llave. El argumento `depto` acepta nombres (`"Atlántico"`, `"Norte de Santander"`) o códigos (`"08"`).
+
+| Función | Qué hace | Fuente |
+|---|---|---|
+| `spl_divipola()` | Códigos y nombres de departamentos y municipios | DANE (datos.gov.co) |
+| `spl_codigo_depto()` | Nombre de departamento → código | |
+| `spl_homologar_mpio()` | `"CUCUTA-NORTE DE SANTANDER"` → `"54001"`, con alias y búsqueda aproximada | |
+| `spl_geometria()` | Polígonos `sf` de municipios o departamentos | DANE, MGN 2025 |
+| `spl_ciiu_a_mip()` | CIIU Rev. 4 A.C. → actividad de la MIP (68 o 25), sección o agrupación del PIB | DANE, metodología MIP |
+| `spl_datos_pib()` | PIB departamental por 12 agrupaciones de actividad, corrientes o constantes | DANE, cuentas departamentales |
+| `spl_datos_vam()` | Valor agregado municipal (primario, secundario, terciario) | DANE |
+| `spl_datos_poblacion()` | Población, ruralidad y densidad por depto o municipio | DANE, proyecciones CNPV 2018 |
+| `spl_datos_social()` | Pobreza monetaria, extrema, Gini e IPM | DANE |
+| `spl_datos_comercio()` | Exportaciones e importaciones por departamento | DANE |
+| `spl_datos_supersoc()` | Sociedades con CIIU, municipio DIVIPOLA, ingresos y activos (foco en pymes) | Supersociedades (datos.gov.co) |
+| `spl_datos_mip()` / `spl_datos_mupni()` | Matriz insumo-producto 2021 y MUPNI (nacional/importado) | DANE |
+| `spl_leer_rndc()` | Lee y estandariza archivos locales del RNDC | Archivos del usuario |
+| `spl_fuentes()` | Lista de fuentes y direcciones de descarga | |
+| `spl_cache_dir()` / `spl_cache_limpiar()` | Ubicación y limpieza de la caché local | |
+
+### Ejemplo
+
+```r
+library(splcolombia)
+
+# Estructura productiva del Atlántico
+pib <- spl_datos_pib(depto = "Atlántico")
+
+# Municipios del Atlántico: valor agregado, población y mapa
+vam <- spl_datos_vam(depto = "Atlántico")
+pob <- spl_datos_poblacion("mpio", depto = "Atlántico")
+mapa <- spl_geometria("mpio", depto = "Atlántico")
+
+# Pymes del departamento con su actividad MIP
+pymes <- spl_datos_supersoc(depto = "Atlántico")
+
+# Matriz insumo-producto nacional (parte de origen nacional)
+mip <- spl_datos_mip("nacional")
+mip
+```
+
+### Actualizar una fuente
+
+Los archivos del DANE cambian de nombre cuando se publica un año nuevo. Si una descarga falla, se puede indicar la nueva dirección sin esperar una versión del paquete:
+
+```r
+spl_fuentes()
+options(splcolombia.url.pib_departamento = "https://www.dane.gov.co/files/operaciones/PIB/<nuevo-archivo>.xlsx")
+```
+
+## Pendiente en la fase 1
+
+- **Empleo por rama y departamento** (`spl_datos_empleo()`): los anexos públicos de la GEIH no traen ocupados por rama para cada departamento; requiere procesar los microdatos.
+- **Comercio por producto y país socio por departamento**: requiere los microdatos de exportaciones e importaciones.
+- **RUES por departamento** (`spl_datos_rues()`), **capital humano** (SNIES, Saber 11) e **Índice Departamental de Competitividad**.
+
+## Notas metodológicas
+
+- La correspondencia CIIU → MIP (`ciiu_mip`) se construyó a partir de las descripciones oficiales de las 68 actividades de la MIP; conviene revisarla antes de usarla en trabajos publicados (`data-raw/ciiu_mip.R`).
+- El municipio de Supersociedades es el del domicilio, no necesariamente el de la planta.
+- La pobreza monetaria y el Gini solo se publican para 23 departamentos y Bogotá.
 
 ## Autor
 

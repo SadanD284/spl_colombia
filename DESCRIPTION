@@ -1,0 +1,42 @@
+Package: splcolombia
+Type: Package
+Title: Potencial de Sistemas Productivos Locales en los Departamentos de Colombia
+Version: 0.1.0
+Authors@R: 
+    person("Sadan", role = c("aut", "cre"),
+           email = "214755105+SadanD284@users.noreply.github.com")
+Description: Herramientas para analizar el potencial de Sistemas Productivos
+    Locales (SPL) en los departamentos de Colombia. Esta primera versión
+    ofrece la infraestructura de datos: códigos DIVIPOLA, homologación de
+    nombres de municipios, geometrías del Marco Geoestadístico Nacional,
+    correspondencia CIIU Rev. 4 A.C. con la matriz insumo-producto y
+    funciones de descarga y limpieza de fuentes oficiales (DANE,
+    Supersociedades, RNDC), con caché local.
+License: MIT + file LICENSE
+URL: https://github.com/SadanD284/spl_colombia
+BugReports: https://github.com/SadanD284/spl_colombia/issues
+Depends: 
+    R (>= 4.1.0)
+Imports: 
+    cli,
+    dplyr,
+    httr2,
+    jsonlite,
+    readxl,
+    rlang,
+    stats,
+    stringi,
+    tibble,
+    tidyr,
+    tools,
+    utils
+Suggests: 
+    readr,
+    sf,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Encoding: UTF-8
+Language: es
+LazyData: true
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1
