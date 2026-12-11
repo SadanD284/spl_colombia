@@ -48,8 +48,11 @@ spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE) {
   if (!is.null(pib_todos)) {
     sect <- pib_todos[!pib_todos$cod_actividad %in% c("VA", "IMP", "PIB"), ]
     lq <- lq_interno(sect, "valor", "cod_actividad", "cod_depto")
+    slq <- suppressWarnings(spl_slq(sect, "valor", "cod_actividad", "cod_depto"))
     pib <- sect[sect$cod_depto == cod, c("anio", "cod_actividad", "actividad", "valor")] |>
-      dplyr::left_join(lq[lq$cod_depto == cod, c("cod_actividad", "part_territorio", "part_referencia", "lq", "slq")],
+      dplyr::left_join(lq[lq$cod_depto == cod, c("cod_actividad", "part_territorio", "part_referencia", "lq")],
+                       by = "cod_actividad") |>
+      dplyr::left_join(slq[slq$cod_depto == cod, c("cod_actividad", "slq", "especializado")],
                        by = "cod_actividad") |>
       dplyr::rename(part_depto = "part_territorio", part_nacional = "part_referencia") |>
       dplyr::arrange(dplyr::desc(.data$lq))
@@ -156,7 +159,7 @@ print.spl_perfil <- function(x, ...) {
     cli::cli_h2("Especializaci\u00f3n productiva (valor agregado)")
     esp <- x$pib[x$pib$lq > 1, ]
     for (i in seq_len(nrow(esp))) {
-      cli::cli_li("{esp$cod_actividad[i]} {substr(esp$actividad[i], 1, 60)}: LQ {fmt_num(esp$lq[i], 2)}, {fmt_num(100 * esp$part_depto[i], 1)}% del VA")
+      cli::cli_li("{esp$cod_actividad[i]} {substr(esp$actividad[i], 1, 60)}: LQ {fmt_num(esp$lq[i], 2)}, SLQ {fmt_num(esp$slq[i], 2)}{if (isTRUE(esp$especializado[i])) ' (significativo)' else ''}, {fmt_num(100 * esp$part_depto[i], 1)}% del VA")
     }
     if (!is.null(x$estructura) && nrow(x$estructura)) {
       cli::cli_text("Krugman frente al resto del pa\u00eds: {fmt_num(x$estructura$krugman, 3)}{texto_rank(x$rankings$krugman)}; HHI sectorial: {fmt_num(x$estructura$hhi, 3)}.")

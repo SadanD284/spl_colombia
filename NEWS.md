@@ -2,8 +2,11 @@
 
 Fase 2: perfil y estadísticas departamentales.
 
-* Indicadores: `spl_lq()` (con intervalo de confianza para conteos),
-  `spl_slq()`, `spl_krugman()`, `spl_hhi()`, `spl_vcr()` y `spl_ranking()`.
+* Indicadores: `spl_lq()` (con LQ simétrico e intervalo de confianza para
+  conteos), `spl_slq()` (LQ estandarizado de O'Donoghue y Gleave),
+  `spl_iept()`, `spl_gini()` (Brown), `spl_krugman()`, `spl_hhi()`,
+  `spl_vcr()` y `spl_ranking()`.
+* Documento de referencia de los indicadores en `referencias/`.
 * Perfil departamental: `spl_perfil()` y su reporte HTML `spl_perfil_reporte()`.
 * Gráficos: `spl_grafico_estructura()` y `spl_mapa_depto()`.
 

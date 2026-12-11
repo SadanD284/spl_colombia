@@ -2,24 +2,65 @@
 % Please edit documentation in R/indicadores.R
 \name{spl_slq}
 \alias{spl_slq}
-\title{LQ simétrico (SLQ)}
+\title{Cociente de localización estandarizado (SLQ)}
 \usage{
-spl_slq(datos, valor, sector, territorio)
+spl_slq(
+  datos,
+  valor,
+  sector,
+  territorio,
+  log = TRUE,
+  umbral = 1.96,
+  minimo = 0
+)
 }
 \arguments{
 \item{datos}{Tabla en formato largo, una fila por territorio y sector.}
 
 \item{valor, sector, territorio}{Columnas (sin comillas o como texto) con el
 valor, el sector y el territorio.}
+
+\item{log}{Si es \code{TRUE} (por defecto) estandariza \eqn{\log(LQ)}{log(LQ)};
+si es \code{FALSE}, el LQ sin transformar.}
+
+\item{umbral}{Valor crítico del SLQ (1,96 por defecto; 1,65 a una cola).}
+
+\item{minimo}{Tamaño mínimo de \code{valor} en el territorio y sector para
+considerar la especialización (por ejemplo 250 empleos). Por defecto 0.}
 }
 \value{
-Un \code{tibble} con el territorio, el sector, \code{lq} y \code{slq}.
+Un \code{tibble} con el territorio, el sector, \code{valor}, \code{lq}, \code{slq},
+\code{especializado} (lógico: \code{slq > umbral} y \code{valor >= minimo}) y
+\code{p_normalidad} (valor p de Shapiro-Wilk de la variable estandarizada en
+cada sector; si es bajo, la normalidad que supone el método no se
+cumple y conviene preferir el LQ con un umbral de tamaño). Los
+territorios con LQ = 0 quedan con \code{slq = NA} (no tienen logaritmo).
 }
 \description{
-Atajo de \code{\link[=spl_lq]{spl_lq()}} que devuelve solo el SLQ = (LQ - 1)/(LQ + 1).
+SLQ de O'Donoghue y Gleave (2004), tal como lo aplican Lazzeretti, Boix y
+Capone (2008): para cada sector se calcula el LQ de todos los
+territorios, se toma su logaritmo para corregir la asimetría y se
+estandariza entre territorios,
+\deqn{SLQ_{ij} = \frac{\log LQ_{ij} - \overline{\log LQ_{\cdot j}}}{sd(\log LQ_{\cdot j})}}{SLQ_ij = (log LQ_ij - mean(log LQ_.j)) / sd(log LQ_.j)}
+El territorio es especializado de forma significativa si el SLQ supera el
+valor crítico de la normal (1,96 al 5 \\%; 1,65 a una cola si queda algo de
+asimetría) y si el sector alcanza un tamaño mínimo absoluto en el
+territorio (los autores exigen 250 empleos), para evitar los valores
+explosivos de los territorios pequeños.
 }
 \examples{
-d <- data.frame(depto = rep(c("A", "B"), each = 2),
-                sector = rep(c("agro", "industria"), 2), va = c(3, 7, 1, 9))
-spl_slq(d, va, sector, depto)
+set.seed(1)
+d <- expand.grid(depto = sprintf("\%02d", 1:30), sector = c("agro", "industria"))
+d$empleo <- rpois(nrow(d), 500)
+d$empleo[d$depto == "05" & d$sector == "industria"] <- 1500
+r <- spl_slq(d, empleo, sector, depto, minimo = 250)
+r[r$especializado, ]
+}
+\references{
+O'Donoghue, D. y Gleave, B. (2004). A note on methods for
+measuring industrial agglomeration. \emph{Regional Studies}, 38(4), 419-427.
+
+Lazzeretti, L., Boix, R. y Capone, F. (2008). Do creative industries
+cluster? Mapping creative local production systems in Italy and Spain.
+\emph{Industry and Innovation}, 15(5), 549-567.
 }

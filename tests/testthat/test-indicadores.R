@@ -10,7 +10,7 @@ test_that("LQ y SLQ coinciden con el cálculo manual", {
   expect_equal(agro$lq[agro$depto == "A"], 1)
   expect_equal(agro$lq[agro$depto == "B"], (10 / 100) / (90 / 300))
   expect_equal(agro$lq[agro$depto == "C"], (50 / 100) / (90 / 300))
-  expect_equal(agro$slq, (agro$lq - 1) / (agro$lq + 1))
+  expect_equal(agro$lq_sim, (agro$lq - 1) / (agro$lq + 1))
   # Los argumentos también se aceptan como texto
   expect_equal(spl_lq(d, "n", "sector", "depto"), r)
 })
@@ -56,4 +56,46 @@ test_that("ranking por sector", {
   expect_equal(r$posicion[r$depto == "C" & r$sector == "agro"], 1)
   expect_equal(unique(r$n), 3)
   expect_equal(nrow(spl_ranking(d, n, depto, destacar = "B")), 2)
+})
+
+test_that("SLQ estandarizado: z de log(LQ) por sector", {
+  set.seed(1)
+  e <- expand.grid(depto = sprintf("%02d", 1:30), sector = c("agro", "industria"),
+                   stringsAsFactors = FALSE)
+  e$empleo <- rpois(nrow(e), 500)
+  e$empleo[e$depto == "05" & e$sector == "industria"] <- 1500
+  r <- spl_slq(e, empleo, sector, depto, minimo = 250)
+  ind <- r[r$sector == "industria", ]
+  z <- (log(ind$lq) - mean(log(ind$lq))) / sd(log(ind$lq))
+  expect_equal(ind$slq, z)
+  expect_equal(ind$depto[ind$especializado], "05")
+  expect_false(any(spl_slq(e, empleo, sector, depto, minimo = 2000)$especializado))
+  expect_true(all(r$p_normalidad >= 0 & r$p_normalidad <= 1))
+  expect_warning(spl_slq(d, n, sector, depto), "Menos de 8")
+})
+
+test_that("IEPT usa la población como denominador", {
+  m <- data.frame(mpio = rep(c("m1", "m2", "m3"), each = 2),
+                  act = rep(c("calzado", "muebles"), 3),
+                  ocup = c(400, 20, 30, 300, 50, 60),
+                  pob = rep(c(8000, 12000, 500), each = 2),
+                  estab = c(12, 1, 2, 9, 3, 4))
+  r <- spl_iept(m, ocup, act, mpio, poblacion = pob, establecimientos = estab, estab_min = 5)
+  x <- r[r$mpio == "m1" & r$act == "calzado", ]
+  expect_equal(x$iept, (400 / 8000) / (480 / 20500))
+  expect_true(x$candidato)
+  # m3 no cumple la población mínima de 1.000 habitantes
+  expect_false(any(r$candidato[r$mpio == "m3"]))
+  m$pob[1] <- 1
+  expect_error(spl_iept(m, ocup, act, mpio, poblacion = pob), "misma")
+})
+
+test_that("Gini de Brown: 0 con empresas iguales y coincide con datos agrupados", {
+  g <- spl_gini(data.frame(x = c(5, 5, 5, 5)), x)
+  expect_equal(g$gini, 0)
+  ind <- spl_gini(data.frame(x = c(1, 1, 1, 7)), x)
+  expect_equal(ind$gini, 1 - sum(rep(0.25, 4) * (c(0.1, 0.2, 0.3, 1) + c(0, 0.1, 0.2, 0.3))))
+  agr <- spl_gini(data.frame(total = c(3, 7), n = c(3, 1)), total, frecuencia = n)
+  expect_equal(agr$gini, ind$gini)
+  expect_equal(agr$n_empresas, 4)
 })

@@ -49,10 +49,13 @@ if (!is.null(perfil$pib)) {
   d <- perfil$pib
   tabla(data.frame(Actividad = paste(d$cod_actividad, d$actividad),
                    `VA (miles de millones)` = d$valor, `% depto` = 100 * d$part_depto,
-                   `% nacional` = 100 * d$part_nacional, LQ = d$lq, SLQ = d$slq, check.names = FALSE),
-        digitos = c(0, 0, 1, 1, 2, 3))
+                   `% nacional` = 100 * d$part_nacional, LQ = d$lq, SLQ = d$slq,
+                   `SLQ > 1,96` = ifelse(d$especializado, "sí", ""), check.names = FALSE),
+        digitos = c(0, 0, 1, 1, 2, 2, 0))
 }
 ```
+
+SLQ: cociente de localización estandarizado (O'Donoghue y Gleave, 2004), z del logaritmo del LQ entre los 33 departamentos.
 
 ```{r estructura-indices, results='asis'}
 e <- perfil$estructura

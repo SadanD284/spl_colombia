@@ -11,14 +11,15 @@ verificar_columnas <- function(datos, cols) {
   if (length(falta)) cli::cli_abort("No existe{?n} la{?s} columna{?s} {.field {falta}} en {.arg datos}.", call = NULL)
 }
 
-#' Cociente de localización (LQ) y LQ simétrico
+#' Cociente de localización (LQ)
 #'
 #' Calcula el cociente de localización de cada sector en cada territorio,
 #' \deqn{LQ_{ij} = \frac{e_{ij}/e_{i\cdot}}{e_{\cdot j}/e_{\cdot\cdot}}}{LQ_ij = (e_ij / e_i.) / (e_.j / e..)}
 #' donde \eqn{e_{ij}}{e_ij} es la variable (valor agregado, empleo, número de
-#' empresas) del sector \eqn{j}{j} en el territorio \eqn{i}{i}, y el LQ
-#' simétrico \eqn{SLQ = (LQ - 1)/(LQ + 1)}{SLQ = (LQ - 1)/(LQ + 1)}, que va
-#' de -1 a 1 y es positivo cuando hay especialización.
+#' empresas) del sector \eqn{j}{j} en el territorio \eqn{i}{i}. También
+#' devuelve el LQ simétrico, \eqn{(LQ - 1)/(LQ + 1)}{(LQ - 1)/(LQ + 1)}, que va
+#' de -1 a 1. Para el LQ estandarizado (SLQ) de O'Donoghue y Gleave use
+#' [spl_slq()].
 #'
 #' La referencia (el denominador) es la suma de todos los territorios que
 #' vienen en `datos`; para comparar con el total nacional, pase la tabla de
@@ -33,7 +34,7 @@ verificar_columnas <- function(datos, cols) {
 #' @param nivel Nivel de confianza del intervalo.
 #' @return Un `tibble` con el territorio, el sector, `valor`,
 #'   `part_territorio` (peso del sector en el territorio), `part_referencia`
-#'   (peso del sector en la referencia), `lq`, `slq` y, si `ic = TRUE`,
+#'   (peso del sector en la referencia), `lq`, `lq_sim` y, si `ic = TRUE`,
 #'   `lq_inf`, `lq_sup` y `clasificacion` (`"especializado"`,
 #'   `"no especializado"` o `"no significativo"`).
 #' @references Moineddin, R., Beyene, J. y Boyle, E. (2003). On the location
@@ -74,7 +75,7 @@ lq_interno <- function(datos, v, s, t, ic = FALSE, nivel = 0.95) {
       part_territorio = .data$valor / .data$e_i,
       part_referencia = .data$e_j / .data$e,
       lq = .data$part_territorio / .data$part_referencia,
-      slq = (.data$lq - 1) / (.data$lq + 1)
+      lq_sim = (.data$lq - 1) / (.data$lq + 1)
     )
   if (ic) {
     if (any(abs(d$valor - round(d$valor)) > 1e-8)) {
@@ -95,21 +96,197 @@ lq_interno <- function(datos, v, s, t, ic = FALSE, nivel = 0.95) {
     dplyr::arrange(.data[[t]], dplyr::desc(.data$lq))
 }
 
-#' LQ simétrico (SLQ)
+#' Cociente de localización estandarizado (SLQ)
 #'
-#' Atajo de [spl_lq()] que devuelve solo el SLQ = (LQ - 1)/(LQ + 1).
+#' SLQ de O'Donoghue y Gleave (2004), tal como lo aplican Lazzeretti, Boix y
+#' Capone (2008): para cada sector se calcula el LQ de todos los
+#' territorios, se toma su logaritmo para corregir la asimetría y se
+#' estandariza entre territorios,
+#' \deqn{SLQ_{ij} = \frac{\log LQ_{ij} - \overline{\log LQ_{\cdot j}}}{sd(\log LQ_{\cdot j})}}{SLQ_ij = (log LQ_ij - mean(log LQ_.j)) / sd(log LQ_.j)}
+#' El territorio es especializado de forma significativa si el SLQ supera el
+#' valor crítico de la normal (1,96 al 5 \%; 1,65 a una cola si queda algo de
+#' asimetría) y si el sector alcanza un tamaño mínimo absoluto en el
+#' territorio (los autores exigen 250 empleos), para evitar los valores
+#' explosivos de los territorios pequeños.
+#'
 #' @inheritParams spl_lq
-#' @return Un `tibble` con el territorio, el sector, `lq` y `slq`.
+#' @param log Si es `TRUE` (por defecto) estandariza \eqn{\log(LQ)}{log(LQ)};
+#'   si es `FALSE`, el LQ sin transformar.
+#' @param umbral Valor crítico del SLQ (1,96 por defecto; 1,65 a una cola).
+#' @param minimo Tamaño mínimo de `valor` en el territorio y sector para
+#'   considerar la especialización (por ejemplo 250 empleos). Por defecto 0.
+#' @return Un `tibble` con el territorio, el sector, `valor`, `lq`, `slq`,
+#'   `especializado` (lógico: `slq > umbral` y `valor >= minimo`) y
+#'   `p_normalidad` (valor p de Shapiro-Wilk de la variable estandarizada en
+#'   cada sector; si es bajo, la normalidad que supone el método no se
+#'   cumple y conviene preferir el LQ con un umbral de tamaño). Los
+#'   territorios con LQ = 0 quedan con `slq = NA` (no tienen logaritmo).
+#' @references O'Donoghue, D. y Gleave, B. (2004). A note on methods for
+#'   measuring industrial agglomeration. *Regional Studies*, 38(4), 419-427.
+#'
+#'   Lazzeretti, L., Boix, R. y Capone, F. (2008). Do creative industries
+#'   cluster? Mapping creative local production systems in Italy and Spain.
+#'   *Industry and Innovation*, 15(5), 549-567.
 #' @export
 #' @examples
-#' d <- data.frame(depto = rep(c("A", "B"), each = 2),
-#'                 sector = rep(c("agro", "industria"), 2), va = c(3, 7, 1, 9))
-#' spl_slq(d, va, sector, depto)
-spl_slq <- function(datos, valor, sector, territorio) {
+#' set.seed(1)
+#' d <- expand.grid(depto = sprintf("%02d", 1:30), sector = c("agro", "industria"))
+#' d$empleo <- rpois(nrow(d), 500)
+#' d$empleo[d$depto == "05" & d$sector == "industria"] <- 1500
+#' r <- spl_slq(d, empleo, sector, depto, minimo = 250)
+#' r[r$especializado, ]
+spl_slq <- function(datos, valor, sector, territorio, log = TRUE, umbral = 1.96,
+                    minimo = 0) {
   v <- col_nombre(rlang::enquo(valor))
   s <- col_nombre(rlang::enquo(sector))
   t <- col_nombre(rlang::enquo(territorio))
-  lq_interno(datos, v, s, t)[, c(t, s, "lq", "slq")]
+  r <- lq_interno(datos, v, s, t)
+  r$x <- if (log) ifelse(r$lq > 0, base::log(r$lq), NA_real_) else r$lq
+  r <- r |>
+    dplyr::group_by(.data[[s]]) |>
+    dplyr::mutate(
+      slq = (.data$x - mean(.data$x, na.rm = TRUE)) / stats::sd(.data$x, na.rm = TRUE),
+      p_normalidad = p_shapiro(.data$x)
+    ) |>
+    dplyr::ungroup()
+  r$especializado <- !is.na(r$slq) & r$slq > umbral & r[[v]] >= minimo
+  pocos <- unique(r[[s]][stats::ave(!is.na(r$x), r[[s]], FUN = sum) < 8])
+  if (length(pocos)) {
+    cli::cli_warn("Menos de 8 territorios con LQ > 0 en {length(pocos)} sector{?es}: el SLQ es poco confiable con tan pocos datos.")
+  }
+  r[, c(t, s, v, "lq", "slq", "especializado", "p_normalidad")]
+}
+
+p_shapiro <- function(x) {
+  x <- x[!is.na(x)]
+  if (length(x) < 3 || length(x) > 5000 || stats::sd(x) == 0) return(NA_real_)
+  stats::shapiro.test(x)$p.value
+}
+
+#' Índice de especialización productiva territorial (IEPT)
+#'
+#' Índice usado para identificar sistemas productivos locales municipales en
+#' Andalucía: relaciona el empleo del territorio en una actividad con su
+#' población, frente a la misma relación en el conjunto de referencia,
+#' \deqn{IEPT_{ij} = \frac{e_{ij} / P_i}{e_{\cdot j} / P}}{IEPT_ij = (e_ij / P_i) / (e_.j / P)}
+#' A diferencia del LQ, el denominador es la población y no el empleo total.
+#' Un territorio es candidato a SPL en la actividad si el IEPT supera el
+#' umbral (1,5 en el estudio andaluz) y cumple los mínimos de población,
+#' empleo y establecimientos.
+#'
+#' @param datos Tabla en formato largo, una fila por territorio y actividad.
+#' @param empleo,sector,territorio Columnas con el empleo (u ocupados), la
+#'   actividad y el territorio.
+#' @param poblacion Columna con la población del territorio (repetida en cada
+#'   fila del territorio).
+#' @param establecimientos Columna opcional con el número de
+#'   establecimientos del territorio en la actividad.
+#' @param umbral Umbral del IEPT (1,5 por defecto).
+#' @param pob_min Población mínima del territorio (1.000 por defecto).
+#' @param empleo_min Empleo mínimo en la actividad (0 por defecto).
+#' @param estab_min Establecimientos mínimos en la actividad (0 por defecto).
+#' @return Un `tibble` con el territorio, la actividad, el empleo, la
+#'   población, `iept` y `candidato` (lógico: cumple todos los criterios).
+#' @details El estudio andaluz advierte que la selección es sensible a los
+#'   umbrales y que, en ramas agregadas, un IEPT alto puede reflejar varias
+#'   industrias distintas o municipios integrados en áreas urbanas; conviene
+#'   revisar la lista de candidatos.
+#' @references *Sistemas Productivos Locales y desarrollo local de
+#'   Andalucía* (ver `referencias/` en el repositorio del paquete).
+#' @export
+#' @examples
+#' d <- data.frame(
+#'   mpio = rep(c("m1", "m2", "m3"), each = 2),
+#'   actividad = rep(c("calzado", "muebles"), 3),
+#'   ocupados = c(400, 20, 30, 300, 50, 60),
+#'   pob = rep(c(8000, 12000, 50000), each = 2)
+#' )
+#' spl_iept(d, ocupados, actividad, mpio, poblacion = pob)
+spl_iept <- function(datos, empleo, sector, territorio, poblacion, establecimientos = NULL,
+                     umbral = 1.5, pob_min = 1000, empleo_min = 0, estab_min = 0) {
+  e <- col_nombre(rlang::enquo(empleo))
+  s <- col_nombre(rlang::enquo(sector))
+  t <- col_nombre(rlang::enquo(territorio))
+  p <- col_nombre(rlang::enquo(poblacion))
+  b <- col_nombre(rlang::enquo(establecimientos))
+  verificar_columnas(datos, c(e, s, t, p, b))
+  pob <- datos |>
+    dplyr::group_by(.data[[t]]) |>
+    dplyr::summarise(.n_pob = dplyr::n_distinct(.data[[p]]), .pob = dplyr::first(.data[[p]]),
+                     .groups = "drop")
+  if (any(pob$.n_pob > 1)) {
+    cli::cli_abort("La poblaci\u00f3n debe ser la misma en todas las filas de un territorio.", call = NULL)
+  }
+  d <- datos |>
+    dplyr::group_by(.data[[t]], .data[[s]]) |>
+    dplyr::summarise(empleo = sum(.data[[e]], na.rm = TRUE),
+                     estab = if (is.null(b)) NA_real_ else sum(.data[[b]], na.rm = TRUE),
+                     .groups = "drop") |>
+    dplyr::left_join(pob[, c(t, ".pob")], by = t) |>
+    dplyr::group_by(.data[[s]]) |>
+    dplyr::mutate(e_j = sum(.data$empleo)) |>
+    dplyr::ungroup()
+  P <- sum(pob$.pob, na.rm = TRUE)
+  d$iept <- (d$empleo / d$.pob) / (d$e_j / P)
+  d$candidato <- !is.na(d$iept) & d$iept > umbral & d$.pob >= pob_min &
+    d$empleo >= empleo_min & (is.null(b) | (!is.na(d$estab) & d$estab >= estab_min))
+  names(d)[names(d) == "empleo"] <- e
+  names(d)[names(d) == ".pob"] <- p
+  cols <- c(t, s, e, p, if (!is.null(b)) "estab", "iept", "candidato")
+  out <- d[, cols]
+  if (!is.null(b)) names(out)[names(out) == "estab"] <- b
+  out[order(out[[s]], -out$iept), ]
+}
+
+#' Coeficiente de Gini del tamaño de las empresas
+#'
+#' Calcula el coeficiente de Gini con la fórmula de Brown a partir de la
+#' curva de Lorenz,
+#' \deqn{G = 1 - \sum_k (X_k - X_{k-1})(Y_k + Y_{k-1})}{G = 1 - sum_k (X_k - X_(k-1)) (Y_k + Y_(k-1))}
+#' donde \eqn{X}{X} es la proporción acumulada de empresas y \eqn{Y}{Y} la
+#' de empleo (o ingresos). Dentro de un SPL, valores cercanos a 0 indican
+#' empresas de tamaño similar (relaciones horizontales, cercanas al distrito
+#' marshalliano) y valores lejanos de 0 indican una estructura jerárquica.
+#'
+#' @param datos Tabla con una fila por empresa, o por tramo de tamaño si se
+#'   indica `frecuencia`.
+#' @param valor Columna con el tamaño (empleo, ingresos) de la empresa o el
+#'   total del tramo.
+#' @param por Columna opcional con los grupos (territorios o SPL).
+#' @param frecuencia Columna opcional con el número de empresas de cada
+#'   tramo (datos agrupados). En ese caso `valor` es el total del tramo.
+#' @return Un `tibble` con `n_empresas` y `gini` por grupo.
+#' @references Brown, M. (1994). Using Gini-style indices to evaluate the
+#'   spatial patterns of health practitioners. *Social Science & Medicine*,
+#'   38(9), 1243-1256.
+#' @export
+#' @examples
+#' d <- data.frame(spl = rep(c("A", "B"), each = 4),
+#'                 empleo = c(10, 12, 11, 9, 2, 3, 5, 200))
+#' spl_gini(d, empleo, por = spl)
+spl_gini <- function(datos, valor, por = NULL, frecuencia = NULL) {
+  v <- col_nombre(rlang::enquo(valor))
+  g <- col_nombre(rlang::enquo(por))
+  f <- col_nombre(rlang::enquo(frecuencia))
+  verificar_columnas(datos, c(v, g, f))
+  d <- datos[!is.na(datos[[v]]) & datos[[v]] >= 0, , drop = FALSE]
+  d$.n <- if (is.null(f)) 1 else d[[f]]
+  if (!is.null(g)) d <- dplyr::group_by(d, .data[[g]])
+  d |>
+    dplyr::summarise(
+      n_empresas = sum(.data$.n),
+      gini = gini_brown(.data[[v]], .data$.n),
+      .groups = "drop"
+    )
+}
+
+gini_brown <- function(total, n) {
+  media <- total / n
+  o <- order(media)
+  X <- c(0, cumsum(n[o]) / sum(n))
+  Y <- c(0, cumsum(total[o]) / sum(total))
+  if (sum(total) == 0) return(NA_real_)
+  1 - sum(diff(X) * (Y[-1] + Y[-length(Y)]))
 }
 
 #' Índice de disimilitud estructural de Krugman
@@ -221,9 +398,9 @@ spl_vcr <- function(datos, valor, producto, territorio) {
   k <- col_nombre(rlang::enquo(producto))
   t <- col_nombre(rlang::enquo(territorio))
   r <- lq_interno(datos, v, k, t)
-  r <- r[, c(t, k, v, "lq", "slq")]
+  r <- r[, c(t, k, v, "lq", "lq_sim")]
   names(r)[names(r) == "lq"] <- "vcr"
-  names(r)[names(r) == "slq"] <- "vcr_sim"
+  names(r)[names(r) == "lq_sim"] <- "vcr_sim"
   r$ventaja <- r$vcr > 1
   r
 }

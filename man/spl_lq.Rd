@@ -2,7 +2,7 @@
 % Please edit documentation in R/indicadores.R
 \name{spl_lq}
 \alias{spl_lq}
-\title{Cociente de localización (LQ) y LQ simétrico}
+\title{Cociente de localización (LQ)}
 \usage{
 spl_lq(datos, valor, sector, territorio, ic = FALSE, nivel = 0.95)
 }
@@ -21,7 +21,7 @@ valor, el sector y el territorio.}
 \value{
 Un \code{tibble} con el territorio, el sector, \code{valor},
 \code{part_territorio} (peso del sector en el territorio), \code{part_referencia}
-(peso del sector en la referencia), \code{lq}, \code{slq} y, si \code{ic = TRUE},
+(peso del sector en la referencia), \code{lq}, \code{lq_sim} y, si \code{ic = TRUE},
 \code{lq_inf}, \code{lq_sup} y \code{clasificacion} (\code{"especializado"},
 \code{"no especializado"} o \code{"no significativo"}).
 }
@@ -29,9 +29,10 @@ Un \code{tibble} con el territorio, el sector, \code{valor},
 Calcula el cociente de localización de cada sector en cada territorio,
 \deqn{LQ_{ij} = \frac{e_{ij}/e_{i\cdot}}{e_{\cdot j}/e_{\cdot\cdot}}}{LQ_ij = (e_ij / e_i.) / (e_.j / e..)}
 donde \eqn{e_{ij}}{e_ij} es la variable (valor agregado, empleo, número de
-empresas) del sector \eqn{j}{j} en el territorio \eqn{i}{i}, y el LQ
-simétrico \eqn{SLQ = (LQ - 1)/(LQ + 1)}{SLQ = (LQ - 1)/(LQ + 1)}, que va
-de -1 a 1 y es positivo cuando hay especialización.
+empresas) del sector \eqn{j}{j} en el territorio \eqn{i}{i}. También
+devuelve el LQ simétrico, \eqn{(LQ - 1)/(LQ + 1)}{(LQ - 1)/(LQ + 1)}, que va
+de -1 a 1. Para el LQ estandarizado (SLQ) de O'Donoghue y Gleave use
+\code{\link[=spl_slq]{spl_slq()}}.
 }
 \details{
 La referencia (el denominador) es la suma de todos los territorios que

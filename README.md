@@ -48,7 +48,9 @@ Todas las tablas usan los códigos DIVIPOLA (2 dígitos para departamento, 5 par
 | Función | Qué hace |
 |---|---|
 | `spl_lq()` | Cociente de localización, LQ simétrico y, para conteos, intervalo de confianza (Moineddin et al., 2003) |
-| `spl_slq()` | LQ simétrico, (LQ − 1)/(LQ + 1) |
+| `spl_slq()` | LQ estandarizado (O'Donoghue y Gleave, 2004): z de log(LQ), umbral 1,96 o 1,65, tamaño mínimo y prueba de normalidad |
+| `spl_iept()` | Índice de especialización productiva territorial (empleo sobre población), con umbrales de población, empleo y establecimientos |
+| `spl_gini()` | Gini del tamaño de las empresas con la fórmula de Brown (datos individuales o por tramos) |
 | `spl_krugman()` | Índice de disimilitud estructural de Krugman frente al resto del país |
 | `spl_hhi()` | Concentración de Herfindahl-Hirschman (sectores, municipios, productos) |
 | `spl_vcr()` | Ventaja comparativa revelada de Balassa y su versión simétrica |
@@ -67,8 +69,8 @@ spl_perfil_reporte("Atlántico") # perfil_08.html
 # LQ de todos los departamentos con el PIB y mapa de la industria
 pib <- spl_datos_pib()
 sect <- pib[!pib$cod_actividad %in% c("VA", "IMP", "PIB"), ]
-lq <- spl_lq(sect, valor, cod_actividad, cod_depto)
-spl_mapa_depto(lq[lq$cod_actividad == "C", ], slq, centro = 0, destacar = "Atlántico")
+slq <- spl_slq(sect, valor, cod_actividad, cod_depto)
+spl_mapa_depto(slq[slq$cod_actividad == "C", ], slq, centro = 0, destacar = "Atlántico")
 ```
 
 ### Ejemplo de la fase 1
@@ -108,6 +110,8 @@ options(splcolombia.url.pib_departamento = "https://www.dane.gov.co/files/operac
 - **RUES por departamento** (`spl_datos_rues()`), **capital humano** (SNIES, Saber 11) e **Índice Departamental de Competitividad**.
 
 ## Notas metodológicas
+
+- La definición de los indicadores (SLQ, IEPT, Gini intra-SPL) sigue el documento `referencias/indicadores-especializacion-concentracion-spl.md`.
 
 - La correspondencia CIIU → MIP (`ciiu_mip`) se construyó a partir de las descripciones oficiales de las 68 actividades de la MIP; conviene revisarla antes de usarla en trabajos publicados (`data-raw/ciiu_mip.R`).
 - El municipio de Supersociedades es el del domicilio, no necesariamente el de la planta.
