@@ -1,0 +1,199 @@
+---
+title: "Perfil económico departamental"
+output:
+  html_document:
+    toc: true
+    toc_float:
+      collapsed: false
+params:
+  depto: "Atlántico"
+  empresas: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE, fig.width = 8, fig.height = 5.5)
+library(splcolombia)
+perfil <- spl_perfil(params$depto, empresas = params$empresas)
+fmt <- function(x, d = 1) formatC(x, format = "f", digits = d, big.mark = ".", decimal.mark = ",")
+options(knitr.kable.NA = "")
+tabla <- function(df, digitos = 2) knitr::kable(df, format.args = list(big.mark = ".", decimal.mark = ","), digits = digitos)
+```
+
+# `r perfil$depto`
+
+Reporte generado con el paquete **splcolombia** el `r format(Sys.Date(), "%d/%m/%Y")`.
+
+```{r resumen, results='asis'}
+p <- perfil$poblacion
+t <- perfil$pib_total
+if (!is.null(p) && nrow(p)) {
+  cat(sprintf("- **Población %s:** %s habitantes, %s%% en centros poblados y rural disperso.\n",
+              p$anio, fmt(p$pob_total, 0), fmt(p$pct_rural)))
+  if (!is.null(p$densidad)) cat(sprintf("- **Densidad:** %s hab/km².\n", fmt(p$densidad)))
+}
+if (!is.null(t) && nrow(t)) {
+  cat(sprintf("- **PIB %s:** %s miles de millones de pesos (%s%% del país).\n",
+              t$anio, fmt(t$valor, 0), fmt(t$part_nacional)))
+  if (!is.null(t$pib_pc_millones)) cat(sprintf("- **PIB por habitante:** %s millones de pesos.\n", fmt(t$pib_pc_millones)))
+}
+```
+
+## Estructura productiva y especialización
+
+```{r estructura}
+if (!is.null(perfil$pib)) spl_grafico_estructura(perfil)
+```
+
+```{r tabla-pib}
+if (!is.null(perfil$pib)) {
+  d <- perfil$pib
+  tabla(data.frame(Actividad = paste(d$cod_actividad, d$actividad),
+                   `VA (miles de millones)` = d$valor, `% depto` = 100 * d$part_depto,
+                   `% nacional` = 100 * d$part_nacional, LQ = d$lq, SLQ = d$slq,
+                   `SLQ > 1,96` = ifelse(d$especializado, "sí", ""), check.names = FALSE),
+        digitos = c(0, 0, 1, 1, 2, 2, 0))
+}
+```
+
+SLQ: cociente de localización estandarizado (O'Donoghue y Gleave, 2004), z del logaritmo del LQ entre los 33 departamentos.
+
+```{r estructura-indices, results='asis'}
+e <- perfil$estructura
+if (!is.null(e) && nrow(e)) {
+  cat(sprintf("Índice de Krugman frente al resto del país: **%s** (0 = estructura idéntica, 2 = completamente distinta). HHI de la estructura sectorial: **%s** (equivale a %s sectores de igual tamaño).\n",
+              fmt(e$krugman, 3), fmt(e$hhi, 3), fmt(e$n_equivalente)))
+}
+```
+
+## Empleo
+
+```{r empleo}
+if (!is.null(perfil$empleo)) {
+  d <- perfil$empleo
+  tabla(data.frame(Sección = d$seccion, Ocupados = d$ocupados, `% depto` = 100 * d$part_depto,
+                   LQ = d$lq, SLQ = d$slq, IEPT = d$iept, `% cuenta propia` = d$pct_cuenta_propia,
+                   `% cotiza pensión` = d$pct_cotiza, check.names = FALSE),
+        digitos = c(0, 0, 1, 2, 2, 2, 1, 1))
+} else {
+  cat("Bloque no disponible (la GEIH no tiene representatividad anual para este departamento).")
+}
+```
+
+Ocupados de la GEIH (microdatos anuales, factor de expansión departamental). SLQ frente a los 24 departamentos con representatividad anual (significativo si supera 1,96 con al menos 250 ocupados). IEPT = (ocupados de la sección / población del departamento) / (ocupados nacionales de la sección / población nacional); candidato a SPL si supera 1,5.
+
+## Tejido empresarial
+
+```{r empresas}
+if (!is.null(perfil$empresas)) {
+  d <- perfil$empresas
+  tabla(data.frame(Sección = d$seccion, Sociedades = d$empresas, `% depto` = 100 * d$part_depto,
+                   LQ = d$lq, `IC inf.` = d$lq_inf, `IC sup.` = d$lq_sup,
+                   Clasificación = d$clasificacion, check.names = FALSE),
+        digitos = c(0, 0, 1, 2, 2, 2, 0))
+} else {
+  cat("Bloque no incluido.")
+}
+```
+
+LQ calculado con el número de sociedades que reportan a la Superintendencia de Sociedades (domicilio principal), con intervalo de confianza al 95 % (Moineddin et al., 2003).
+
+### Registro mercantil (RUES)
+
+```{r rues}
+if (!is.null(perfil$rues)) {
+  d <- perfil$rues
+  tabla(data.frame(Sección = d$seccion, Matrículas = d$matriculas, `% depto` = 100 * d$part_depto,
+                   LQ = d$lq, `IC inf.` = d$lq_inf, `IC sup.` = d$lq_sup,
+                   Clasificación = d$clasificacion, check.names = FALSE),
+        digitos = c(0, 0, 1, 2, 2, 2, 0))
+} else {
+  cat("Bloque no incluido.")
+}
+```
+
+Matrículas mercantiles activas y renovadas (personas naturales, sociedades y entidades sin ánimo de lucro), asignadas al departamento de la sede de cada cámara de comercio.
+
+## Comercio exterior
+
+```{r comercio}
+if (!is.null(perfil$comercio) && nrow(perfil$comercio)) {
+  d <- perfil$comercio
+  tabla(data.frame(Flujo = ifelse(d$flujo == "x", "Exportaciones (sin petróleo)", "Importaciones"),
+                   Periodo = paste(d$periodo, d$anio), `Millones de USD` = d$valor_miles_usd / 1000,
+                   `% del país` = d$participacion, check.names = FALSE), digitos = c(0, 0, 1, 2))
+}
+```
+
+### Exportaciones por sección del Sistema Armonizado y socios
+
+```{r comercio-detalle}
+cd <- perfil$comercio_detalle
+if (!is.null(cd) && nrow(cd$exportaciones)) {
+  e <- utils::head(cd$exportaciones, 10)
+  tabla(data.frame(Sección = e$nombre_seccion_sa, `Millones USD` = e$valor_usd / 1e6,
+                   `% depto` = 100 * e$part_depto, VCR = e$vcr, check.names = FALSE),
+        digitos = c(0, 1, 1, 2))
+  d <- utils::head(cd$destinos, 8); o <- utils::head(cd$origenes, 8)
+  n <- max(nrow(d), nrow(o))
+  tabla(data.frame(Destino = c(d$pais, rep("", n - nrow(d))),
+                   `% exportaciones` = c(100 * d$part_depto, rep(NA, n - nrow(d))),
+                   Origen = c(o$pais, rep("", n - nrow(o))),
+                   `% importaciones` = c(100 * o$part_depto, rep(NA, n - nrow(o))), check.names = FALSE),
+        digitos = c(0, 1, 0, 1))
+}
+```
+
+Microdatos anuales del DANE: exportaciones según departamento de origen (FOB) e importaciones según departamento de destino (CIF). VCR de Balassa frente a las exportaciones de todos los departamentos.
+
+## Condiciones sociales
+
+```{r social}
+if (!is.null(perfil$social) && nrow(perfil$social)) {
+  s <- perfil$social
+  tabla(data.frame(Indicador = c("Pobreza monetaria (%)", "Pobreza extrema (%)", "Gini", "IPM total (%)", "IPM cabeceras (%)", "IPM rural (%)"),
+                   Valor = c(s$pobreza_monetaria, s$pobreza_extrema, s$gini, s$ipm, s$ipm_cabecera, s$ipm_rural)),
+        digitos = 3)
+}
+```
+
+## Capital humano
+
+```{r capital, results='asis'}
+h <- perfil$capital_humano
+if (!is.null(h) && nrow(h)) {
+  print(tabla(data.frame(
+    Indicador = c("Saber 11: puntaje global promedio", "Saber 11: matemáticas", "Estudiantes Saber 11",
+                  "Matriculados en educación superior", "Matriculados por 1.000 habitantes",
+                  "% en ingeniería y ciencias", "% en agronomía y veterinaria", "% en economía y administración"),
+    Valor = c(fmt(h$saber11_global), fmt(h$saber11_matematicas), fmt(h$saber11_estudiantes, 0),
+              fmt(h$matriculados, 0), fmt(h$matriculados_1000hab), fmt(h$pct_ingenieria_ciencias),
+              fmt(h$pct_agro), fmt(h$pct_economia_admin)))))
+  cat(sprintf("\nSaber 11: periodo %s, según el departamento del colegio. Educación superior: primer semestre de %s, según el departamento donde se ofrece el programa (SNIES). Son los últimos periodos publicados en datos.gov.co.\n", h$saber11_periodo, h$superior_anio))
+} else {
+  cat("Bloque no disponible.")
+}
+```
+
+## Municipios
+
+```{r municipios, results='asis'}
+m <- perfil$municipios
+if (!is.null(m)) {
+  cat(sprintf("El departamento tiene %d municipios. %s concentra el %s%% del valor agregado municipal (%s) y los tres primeros el %s%%. El HHI entre municipios es %s, equivalente a %s municipios de igual tamaño.\n",
+              m$n_mpios, m$mpio_principal, fmt(m$part_principal), m$anio, fmt(m$part_top3), fmt(m$hhi, 3), fmt(m$n_equivalente)))
+}
+```
+
+## Fuentes
+
+```{r fuentes}
+f <- spl_fuentes()
+tabla(data.frame(Fuente = f$descripcion, Entidad = f$entidad))
+```
+
+```{r errores, results='asis'}
+if (length(perfil$errores)) {
+  cat("\n**Bloques no disponibles:**\n\n")
+  for (n in names(perfil$errores)) cat(sprintf("- %s: %s\n", n, perfil$errores[[n]]))
+}
+```
