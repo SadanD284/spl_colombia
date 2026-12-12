@@ -31,7 +31,9 @@
 #'   * `resumen`: una fila por sección con `empresas`, `lq`, `lq_inf`,
 #'     `lq_sup`, `especializacion` (del departamento), `n_calientes`,
 #'     `nucleos` (municipios en punto caliente con al menos `empresas_min`
-#'     sociedades) y `tipo` (`"SPL potencial"`, `"Aglomeración local"`,
+#'     sociedades), `gamma_eg` y `gamma_ms` (aglomeración de la sección
+#'     entre municipios según [spl_ellison_glaeser()], con los ingresos como
+#'     tamaño y la población como referencia) y `tipo` (`"SPL potencial"`, `"Aglomeración local"`,
 #'     `"Especialización dispersa"` o `"Sin señal"`).
 #'   * `detalle`: una fila por municipio y sección con `n_empresas`,
 #'     `tasa_cruda`, `tasa_suavizada`, `gi_z`, `gi_p_ajustado` y `gi_clase`.
@@ -94,7 +96,19 @@ spl_identificar <- function(depto, municipios = NULL, anio_empresas = NULL, solo
   })
   detalle <- dplyr::bind_rows(detalle)
 
+  # 3. Aglomeraci\u00f3n entre municipios (Ellison-Glaeser con ingresos y poblaci\u00f3n)
+  soc_d <- soc[soc$cod_depto == cod & !is.na(soc$cod_mpio), ]
+  refp <- data.frame(cod_mpio = municipios$cod_mpio, peso = municipios$pob_total)
+  soc_d <- soc_d[soc_d$cod_mpio %in% refp$cod_mpio, ]
+  eg <- spl_ellison_glaeser(soc_d, "ingresos", "seccion", "cod_mpio", referencia = refp, minimo = 10)
+
   resumen <- lq
+  if (nrow(eg)) {
+    resumen$gamma_eg <- eg$gamma_eg[match(resumen$seccion, eg$seccion)]
+    resumen$gamma_ms <- eg$gamma_ms[match(resumen$seccion, eg$seccion)]
+  } else {
+    resumen$gamma_eg <- resumen$gamma_ms <- NA_real_
+  }
   resumen$nombre_seccion <- unname(.secciones_ciiu[resumen$seccion])
   resumen$analizada <- resumen$seccion %in% unique(detalle$seccion)
   cal <- detalle[detalle$gi_clase %in% "Punto caliente", ]
@@ -114,7 +128,7 @@ spl_identificar <- function(depto, municipios = NULL, anio_empresas = NULL, solo
              "Sin se\u00f1al", "No analizada (pocas empresas)")
   resumen <- resumen[order(match(resumen$tipo, orden), -resumen$lq), ]
   resumen <- resumen[, c("seccion", "nombre_seccion", "empresas", "lq", "lq_inf", "lq_sup",
-                         "especializacion", "n_calientes", "nucleos", "tipo")]
+                         "especializacion", "n_calientes", "nucleos", "gamma_eg", "gamma_ms", "tipo")]
   structure(
     list(depto = splcolombia::divipola$depto[match(cod, splcolombia::divipola$cod_depto)],
          cod_depto = cod, resumen = resumen, detalle = detalle, municipios = municipios,

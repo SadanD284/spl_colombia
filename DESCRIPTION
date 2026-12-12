@@ -1,7 +1,7 @@
 Package: splcolombia
 Type: Package
 Title: Potencial de Sistemas Productivos Locales en los Departamentos de Colombia
-Version: 0.4.0
+Version: 0.5.0
 Authors@R: 
     person("Sadan", role = c("aut", "cre"),
            email = "214755105+SadanD284@users.noreply.github.com")

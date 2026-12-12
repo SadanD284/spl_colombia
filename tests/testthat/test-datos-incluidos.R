@@ -1,0 +1,21 @@
+test_that("empleo de la GEIH: totales razonables y filtros", {
+  e <- spl_datos_empleo(incluir_parciales = TRUE)
+  expect_gt(sum(e$ocupados), 2.2e7)
+  expect_lt(sum(e$ocupados), 2.6e7)
+  e24 <- spl_datos_empleo()
+  expect_equal(length(unique(e24$cod_depto)), 24)
+  expect_true(all(e24$asalariados + e24$cuenta_propia + e24$patrones <= e24$ocupados + 1e-6))
+  d <- spl_datos_empleo("Caldas", nivel = "division")
+  expect_true(all(d$cod_depto == "17"))
+  expect_true(all(nchar(d$division) == 2))
+})
+
+test_that("comercio por producto y país", {
+  x <- spl_datos_comercio_detalle("x", "producto", nivel = "seccion")
+  expect_gt(sum(x$valor_usd), 3e10)
+  m <- spl_datos_comercio_detalle("m", "pais")
+  expect_gt(sum(m$valor_usd), 5e10)
+  c17 <- spl_datos_comercio_detalle("x", "producto", depto = "Caldas", nivel = "capitulo")
+  expect_equal(sum(c17$part_depto), 1)
+  expect_true(all(!is.na(x$seccion_sa)))
+})

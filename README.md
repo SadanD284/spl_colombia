@@ -165,12 +165,15 @@ options(splcolombia.url.pib_departamento = "https://www.dane.gov.co/files/operac
 | `spl_datos_rues()` | Matrículas mercantiles activas y renovadas del RUES por cámara, CIIU y tipo (persona natural, sociedad, ESAL), asignadas al departamento de la sede de la cámara |
 | `spl_datos_capital_humano()` | Saber 11 (puntaje global y matemáticas) y matrícula en educación superior (SNIES) por departamento; últimos periodos en datos.gov.co: 2022-4 y 2021-1 |
 
-Ambos bloques entran en `spl_perfil()` y en el reporte.
+| `spl_datos_empleo()` | Ocupados 2025 por departamento y sección o división CIIU, procesados de los microdatos de la GEIH (factor de expansión departamental); incluidos en el paquete |
+| `spl_datos_comercio_detalle()` | Exportaciones e importaciones 2025 por departamento y partida del Sistema Armonizado o por país, de los microdatos del DANE; incluidos en el paquete |
+| `spl_ellison_glaeser()` | Índices de aglomeración de Ellison-Glaeser y Maurel-Sédillot (datos por empresa) |
+
+Todos estos bloques entran en `spl_perfil()` y en el reporte; con el empleo, el perfil calcula LQ, SLQ e IEPT por sección. `spl_identificar()` añade los índices de Ellison-Glaeser y Maurel-Sédillot de cada sección entre los municipios. Los datos de microdatos se regeneran con `data-raw/empleo_geih.R` y `data-raw/comercio_dane.R`.
 
 ## Pendiente
 
-- **Empleo por rama y departamento** (`spl_datos_empleo()`): los anexos públicos de la GEIH no traen ocupados por rama para cada departamento; requiere procesar los microdatos.
-- **Comercio por producto y país socio por departamento**: requiere los microdatos de exportaciones e importaciones.
+- **MUPNI en la regionalización**: la MUPNI agrupa productos de otra forma que la MIP por actividad; por ahora la regionalización usa la parte nacional de la MIP 2021.
 - **Índice Departamental de Competitividad**: su sitio no está entre los permitidos del entorno de desarrollo.
 - **Flujos del RNDC**: se ajustará el lector con los archivos reales.
 - **Validación de la red con el RNDC** (flujos de carga entre municipios).
@@ -184,6 +187,7 @@ Ambos bloques entran en `spl_perfil()` y en el reporte.
 - Las distancias y vecindades se calculan en la proyección oficial Origen Nacional (EPSG:9377).
 - La pobreza monetaria y el Gini solo se publican para 23 departamentos y Bogotá.
 - El RUES público no trae el municipio: cada cámara se asigna al departamento de su sede (la de Bogotá incluye 59 municipios de Cundinamarca; Guainía, Vaupés y Vichada no tienen cámara propia).
+- El empleo de la GEIH no es representativo cada año para Arauca, Casanare, Putumayo, San Andrés ni los departamentos de la Amazonía y la Orinoquía; `spl_datos_empleo()` los excluye salvo que se pida `incluir_parciales = TRUE`. Las celdas con menos de 30 personas encuestadas quedan marcadas.
 - La matrícula en educación superior publicada en datos.gov.co llega a 2021 y Saber 11 a 2022; con `options(splcolombia.url.snies_matricula = ...)` se puede apuntar a un conjunto más reciente con las mismas columnas.
 
 ## Autor

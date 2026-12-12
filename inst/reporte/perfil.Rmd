@@ -65,6 +65,22 @@ if (!is.null(e) && nrow(e)) {
 }
 ```
 
+## Empleo
+
+```{r empleo}
+if (!is.null(perfil$empleo)) {
+  d <- perfil$empleo
+  tabla(data.frame(Sección = d$seccion, Ocupados = d$ocupados, `% depto` = 100 * d$part_depto,
+                   LQ = d$lq, SLQ = d$slq, IEPT = d$iept, `% cuenta propia` = d$pct_cuenta_propia,
+                   `% cotiza pensión` = d$pct_cotiza, check.names = FALSE),
+        digitos = c(0, 0, 1, 2, 2, 2, 1, 1))
+} else {
+  cat("Bloque no disponible (la GEIH no tiene representatividad anual para este departamento).")
+}
+```
+
+Ocupados de la GEIH (microdatos anuales, factor de expansión departamental). SLQ frente a los 24 departamentos con representatividad anual (significativo si supera 1,96 con al menos 250 ocupados). IEPT = (ocupados de la sección / población del departamento) / (ocupados nacionales de la sección / población nacional); candidato a SPL si supera 1,5.
+
 ## Tejido empresarial
 
 ```{r empresas}
@@ -107,6 +123,27 @@ if (!is.null(perfil$comercio) && nrow(perfil$comercio)) {
                    `% del país` = d$participacion, check.names = FALSE), digitos = c(0, 0, 1, 2))
 }
 ```
+
+### Exportaciones por sección del Sistema Armonizado y socios
+
+```{r comercio-detalle}
+cd <- perfil$comercio_detalle
+if (!is.null(cd) && nrow(cd$exportaciones)) {
+  e <- utils::head(cd$exportaciones, 10)
+  tabla(data.frame(Sección = e$nombre_seccion_sa, `Millones USD` = e$valor_usd / 1e6,
+                   `% depto` = 100 * e$part_depto, VCR = e$vcr, check.names = FALSE),
+        digitos = c(0, 1, 1, 2))
+  d <- utils::head(cd$destinos, 8); o <- utils::head(cd$origenes, 8)
+  n <- max(nrow(d), nrow(o))
+  tabla(data.frame(Destino = c(d$pais, rep("", n - nrow(d))),
+                   `% exportaciones` = c(100 * d$part_depto, rep(NA, n - nrow(d))),
+                   Origen = c(o$pais, rep("", n - nrow(o))),
+                   `% importaciones` = c(100 * o$part_depto, rep(NA, n - nrow(o))), check.names = FALSE),
+        digitos = c(0, 1, 0, 1))
+}
+```
+
+Microdatos anuales del DANE: exportaciones según departamento de origen (FOB) e importaciones según departamento de destino (CIF). VCR de Balassa frente a las exportaciones de todos los departamentos.
 
 ## Condiciones sociales
 

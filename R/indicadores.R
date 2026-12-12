@@ -442,3 +442,82 @@ spl_ranking <- function(datos, valor, territorio, sector = NULL, descendente = T
   if (!is.null(destacar)) d <- d[d[[t]] %in% destacar, ]
   d
 }
+
+#' Índices de aglomeración de Ellison-Glaeser y Maurel-Sédillot
+#'
+#' Miden si las empresas de cada sector están más concentradas en el
+#' territorio de lo que se esperaría si se ubicaran al azar, descontando la
+#' concentración que se debe solo a que el sector tiene pocas empresas
+#' grandes (Herfindahl de tamaños).
+#'
+#' @param datos Tabla con **una fila por empresa o establecimiento**.
+#' @param tamano Tamaño de cada empresa: empleo (lo ideal) o, en su
+#'   defecto, ingresos o activos.
+#' @param sector Columna del sector.
+#' @param territorio Columna del territorio (departamento o municipio).
+#' @param referencia Opcional. Tabla con el peso de cada territorio en la
+#'   actividad total (columnas: el mismo nombre de `territorio` y `peso`,
+#'   por ejemplo el empleo total o la población). Si no se da, se usa la
+#'   suma de `tamano` de todas las empresas de `datos`.
+#' @param minimo Número mínimo de empresas del sector para calcularlo.
+#' @return Un `tibble` por sector con `n_empresas`, `G` (concentración
+#'   geográfica bruta), `H` (Herfindahl de tamaños), `gamma_eg`, `gamma_ms`
+#'   y `aglomeracion` según los umbrales de Ellison y Glaeser (baja si
+#'   \eqn{\gamma < 0,02}, moderada entre 0,02 y 0,05, alta si es mayor).
+#' @details Con \eqn{s_i} la participación del territorio \eqn{i} en el
+#'   tamaño del sector, \eqn{x_i} su participación en la referencia y
+#'   \eqn{H = \sum_k z_k^2} (participación de cada empresa en el sector):
+#'   \deqn{G = \sum_i (s_i - x_i)^2,\quad \gamma_{EG} = \frac{G - (1 - \sum_i x_i^2) H}{(1 - \sum_i x_i^2)(1 - H)}}
+#'   \deqn{\gamma_{MS} = \frac{(\sum_i s_i^2 - \sum_i x_i^2)/(1 - \sum_i x_i^2) - H}{1 - H}}
+#'   Valores cercanos a cero indican una ubicación como la del azar;
+#'   negativos, dispersión. Con ingresos en lugar de empleo, `H` tiende a
+#'   ser mayor y los índices menores.
+#' @references Ellison, G. y Glaeser, E. (1997). Geographic concentration in
+#'   U.S. manufacturing industries: A dartboard approach. *Journal of
+#'   Political Economy*, 105(5), 889-927. Maurel, F. y Sédillot, B. (1999).
+#'   A measure of the geographic concentration in French manufacturing
+#'   industries. *Regional Science and Urban Economics*, 29(5), 575-604.
+#' @export
+#' @examples
+#' set.seed(1)
+#' emp <- data.frame(sector = rep(c("a", "b"), each = 60),
+#'                   mpio = c(sample(1:3, 60, TRUE), sample(1:20, 60, TRUE)),
+#'                   empleo = rpois(120, 20) + 1)
+#' spl_ellison_glaeser(emp, empleo, sector, mpio)
+spl_ellison_glaeser <- function(datos, tamano, sector, territorio, referencia = NULL, minimo = 5) {
+  v <- col_nombre(rlang::enquo(tamano))
+  s <- col_nombre(rlang::enquo(sector))
+  t <- col_nombre(rlang::enquo(territorio))
+  verificar_columnas(datos, c(v, s, t))
+  d <- datos[!is.na(datos[[v]]) & datos[[v]] > 0 & !is.na(datos[[s]]) & !is.na(datos[[t]]), ]
+  if (is.null(referencia)) {
+    ref <- tapply(d[[v]], d[[t]], sum)
+  } else {
+    verificar_columnas(referencia, c(t, "peso"))
+    ref <- stats::setNames(referencia$peso, referencia[[t]])
+    faltan <- setdiff(unique(as.character(d[[t]])), names(ref))
+    if (length(faltan)) cli::cli_abort("Faltan en {.arg referencia} {length(faltan)} territorio{?s}.")
+  }
+  x <- ref / sum(ref)
+  sx2 <- sum(x^2)
+  res <- lapply(split(d, d[[s]]), function(g) {
+    n <- nrow(g)
+    if (n < minimo) return(NULL)
+    z <- g[[v]] / sum(g[[v]])
+    H <- sum(z^2)
+    si <- tapply(g[[v]], factor(g[[t]], levels = names(x)), sum)
+    si[is.na(si)] <- 0
+    si <- si / sum(si)
+    G <- sum((si - x)^2)
+    tibble::tibble(
+      n_empresas = n, G = G, H = H,
+      gamma_eg = (G - (1 - sx2) * H) / ((1 - sx2) * (1 - H)),
+      gamma_ms = ((sum(si^2) - sx2) / (1 - sx2) - H) / (1 - H)
+    )
+  })
+  out <- dplyr::bind_rows(res, .id = s)
+  if (!nrow(out)) return(out)
+  out$aglomeracion <- ifelse(out$gamma_eg > 0.05, "alta",
+                      ifelse(out$gamma_eg >= 0.02, "moderada", "baja"))
+  out[order(-out$gamma_eg), ]
+}

@@ -27,7 +27,8 @@ muestra un resumen.
 Reúne en un solo objeto la información de la fase 1 y los indicadores de
 especialización del departamento frente al resto del país: población y
 ruralidad, estructura del PIB con LQ y SLQ, disimilitud (Krugman) y
-concentración (HHI) de la estructura productiva, tejido empresarial de
+concentración (HHI) de la estructura productiva, empleo por sección (GEIH)
+con LQ, SLQ e IEPT, tejido empresarial de
 Supersociedades y del RUES con LQ e intervalo de confianza, comercio
 exterior, indicadores sociales, capital humano (Saber 11 y educación
 superior) y concentración del valor agregado entre municipios.

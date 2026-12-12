@@ -99,3 +99,28 @@ test_that("Gini de Brown: 0 con empresas iguales y coincide con datos agrupados"
   expect_equal(agr$gini, ind$gini)
   expect_equal(agr$n_empresas, 4)
 })
+
+test_that("Ellison-Glaeser y Maurel-Sédillot", {
+  # Sector concentrado en un territorio y sector repartido como la referencia
+  emp <- data.frame(
+    sector = c(rep("a", 20), rep("b", 40)),
+    t = c(rep(1, 20), rep(1:4, 10)),
+    e = 10
+  )
+  r <- spl_ellison_glaeser(emp, e, sector, t)
+  expect_gt(r$gamma_eg[r$sector == "a"], 0.1)
+  # Con referencia uniforme, el sector repartido por igual no se aglomera
+  ru <- spl_ellison_glaeser(emp, e, sector, t, referencia = data.frame(t = 1:4, peso = 1))
+  expect_lt(ru$gamma_eg[ru$sector == "b"], 0)
+  # H con empresas iguales = 1/n
+  expect_equal(r$H[r$sector == "a"], 1 / 20)
+  # Fórmulas
+  x <- tapply(emp$e, emp$t, sum) / sum(emp$e)
+  s <- c(1, 0, 0, 0)
+  G <- sum((s - x)^2)
+  H <- 1 / 20
+  expect_equal(r$gamma_eg[r$sector == "a"], (G - (1 - sum(x^2)) * H) / ((1 - sum(x^2)) * (1 - H)))
+  expect_equal(r$gamma_ms[r$sector == "a"], ((sum(s^2) - sum(x^2)) / (1 - sum(x^2)) - H) / (1 - H))
+  # Mínimo de empresas
+  expect_equal(nrow(spl_ellison_glaeser(emp, e, sector, t, minimo = 30)), 1)
+})

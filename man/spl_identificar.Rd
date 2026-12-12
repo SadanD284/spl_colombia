@@ -44,7 +44,9 @@ Un objeto de clase \code{spl_identificacion}, una lista con:
 \item \code{resumen}: una fila por sección con \code{empresas}, \code{lq}, \code{lq_inf},
 \code{lq_sup}, \code{especializacion} (del departamento), \code{n_calientes},
 \code{nucleos} (municipios en punto caliente con al menos \code{empresas_min}
-sociedades) y \code{tipo} (\code{"SPL potencial"}, \code{"Aglomeración local"},
+sociedades), \code{gamma_eg} y \code{gamma_ms} (aglomeración de la sección
+entre municipios según \code{\link[=spl_ellison_glaeser]{spl_ellison_glaeser()}}, con los ingresos como
+tamaño y la población como referencia) y \code{tipo} (\code{"SPL potencial"}, \code{"Aglomeración local"},
 \code{"Especialización dispersa"} o \code{"Sin señal"}).
 \item \code{detalle}: una fila por municipio y sección con \code{n_empresas},
 \code{tasa_cruda}, \code{tasa_suavizada}, \code{gi_z}, \code{gi_p_ajustado} y \code{gi_clase}.

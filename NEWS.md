@@ -1,3 +1,14 @@
+# splcolombia 0.5.0
+
+* Datos de microdatos incluidos en el paquete: `empleo_geih` /
+  `spl_datos_empleo()` (ocupados 2025 por departamento y rama, GEIH) y
+  `comercio_producto`, `comercio_pais` / `spl_datos_comercio_detalle()`
+  (exportaciones e importaciones 2025 por partida y país).
+* `spl_perfil()` y el reporte incluyen empleo con LQ, SLQ e IEPT y el
+  comercio por sección del SA con VCR y socios.
+* `spl_ellison_glaeser()`: índices de Ellison-Glaeser y Maurel-Sédillot;
+  `spl_identificar()` los reporta por sección.
+
 # splcolombia 0.4.0
 
 Fase 4: articulación potencial.

@@ -3,7 +3,8 @@
 #' Reúne en un solo objeto la información de la fase 1 y los indicadores de
 #' especialización del departamento frente al resto del país: población y
 #' ruralidad, estructura del PIB con LQ y SLQ, disimilitud (Krugman) y
-#' concentración (HHI) de la estructura productiva, tejido empresarial de
+#' concentración (HHI) de la estructura productiva, empleo por sección (GEIH)
+#' con LQ, SLQ e IEPT, tejido empresarial de
 #' Supersociedades y del RUES con LQ e intervalo de confianza, comercio
 #' exterior, indicadores sociales, capital humano (Saber 11 y educación
 #' superior) y concentración del valor agregado entre municipios.
@@ -93,6 +94,29 @@ spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE, rues = empresa
     }
   }
 
+  # Empleo (GEIH): LQ, SLQ e IEPT por secci\u00f3n frente a los dem\u00e1s departamentos
+  empleo <- bloque("empleo", {
+    em <- spl_datos_empleo()
+    em <- em[!is.na(em$seccion), ]
+    if (!cod %in% em$cod_depto) NULL else {
+      lq_e <- lq_interno(em, "ocupados", "seccion", "cod_depto")
+      slq_e <- suppressWarnings(spl_slq(em, "ocupados", "seccion", "cod_depto", minimo = 250))
+      pob_e <- spl_datos_poblacion("depto", anio = em$anio[1], con_area = FALSE)
+      em$pob <- pob_e$pob_total[match(em$cod_depto, pob_e$cod_depto)]
+      ie <- spl_iept(em, "ocupados", "seccion", "cod_depto", "pob")
+      out <- lq_e[lq_e$cod_depto == cod, c("seccion", "ocupados", "part_territorio", "part_referencia", "lq")] |>
+        dplyr::rename(part_depto = "part_territorio", part_nacional = "part_referencia") |>
+        dplyr::left_join(slq_e[slq_e$cod_depto == cod, c("seccion", "slq", "especializado")], by = "seccion") |>
+        dplyr::left_join(ie[ie$cod_depto == cod, c("seccion", "iept", "candidato")], by = "seccion")
+      dd <- em[em$cod_depto == cod, ]
+      out$pct_cuenta_propia <- 100 * dd$cuenta_propia[match(out$seccion, dd$seccion)] / out$ocupados
+      out$pct_cotiza <- 100 * dd$cotizan_pension[match(out$seccion, dd$seccion)] / out$ocupados
+      out$precision_baja <- dd$precision_baja[match(out$seccion, dd$seccion)]
+      out$nombre_seccion <- unname(.secciones_ciiu[out$seccion])
+      out[order(-out$lq), ]
+    }
+  })
+
   # RUES (matr\u00edculas activas y renovadas, todas las formas jur\u00eddicas)
   reg <- NULL
   if (rues) {
@@ -110,6 +134,16 @@ spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE, rues = empresa
   }
 
   comercio <- bloque("comercio", dplyr::bind_rows(spl_datos_comercio("x"), spl_datos_comercio("m")))
+  # Comercio por secci\u00f3n del SA (con VCR) y por pa\u00eds (microdatos)
+  comercio_det <- bloque("comercio_detalle", {
+    xs <- spl_datos_comercio_detalle("x", "producto", nivel = "seccion")
+    v <- spl_vcr(xs, "valor_usd", "seccion_sa", "cod_depto")
+    xs <- xs[xs$cod_depto == cod, ]
+    xs$vcr <- v$vcr[v$cod_depto == cod][match(xs$seccion_sa, v$seccion_sa[v$cod_depto == cod])]
+    list(exportaciones = xs,
+         destinos = spl_datos_comercio_detalle("x", "pais", depto = cod),
+         origenes = spl_datos_comercio_detalle("m", "pais", depto = cod))
+  })
   social <- bloque("social", spl_datos_social())
   capital <- bloque("capital_humano", spl_datos_capital_humano())
   vam <- bloque("municipios", spl_datos_vam(depto = cod))
@@ -138,7 +172,9 @@ spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE, rues = empresa
     estructura = if (!is.null(estructura)) estructura[estructura$cod_depto == cod, ] else NULL,
     empresas = emp,
     rues = reg,
+    empleo = empleo,
     comercio = if (!is.null(comercio)) comercio[comercio$cod_depto == cod, ] else NULL,
+    comercio_detalle = comercio_det,
     social = if (!is.null(social)) social[social$cod_depto == cod, ] else NULL,
     capital_humano = if (!is.null(capital)) capital[capital$cod_depto == cod, ] else NULL,
     municipios = municipios,
@@ -196,6 +232,11 @@ print.spl_perfil <- function(x, ...) {
       cli::cli_text("Krugman frente al resto del pa\u00eds: {fmt_num(x$estructura$krugman, 3)}{texto_rank(x$rankings$krugman)}; HHI sectorial: {fmt_num(x$estructura$hhi, 3)}.")
     }
   }
+  if (!is.null(x$empleo) && nrow(x$empleo)) {
+    cli::cli_h2("Empleo por secci\u00f3n (GEIH)")
+    e <- x$empleo
+    cli::cli_text("{fmt_num(sum(e$ocupados))} ocupados. Secciones con SLQ significativo: {lista_es(e$seccion[e$especializado %in% TRUE])}; con IEPT > 1,5: {lista_es(e$seccion[e$candidato %in% TRUE])}.")
+  }
   if (!is.null(x$empresas)) {
     cli::cli_h2("Tejido empresarial (Supersociedades)")
     e <- x$empresas
@@ -214,6 +255,12 @@ print.spl_perfil <- function(x, ...) {
       c1 <- x$comercio[x$comercio$flujo == f & !is.na(x$comercio$participacion), ]
       if (nrow(c1)) cli::cli_li("{if (f == 'x') 'Exportaciones (sin petr\u00f3leo)' else 'Importaciones'} {c1$periodo} {c1$anio}: {fmt_num(c1$valor_miles_usd / 1000, 1)} millones USD ({fmt_num(c1$participacion, 2)}% del pa\u00eds)")
     }
+  }
+  if (!is.null(x$comercio_detalle) && nrow(x$comercio_detalle$exportaciones)) {
+    cd <- x$comercio_detalle
+    ex <- utils::head(cd$exportaciones, 3)
+    cli::cli_text("Exportaciones {ex$anio[1]} por secci\u00f3n del SA: {paste(sprintf('%s (%s%%, VCR %s)', ex$nombre_seccion_sa, fmt_num(100 * ex$part_depto), fmt_num(ex$vcr, 2)), collapse = '; ')}.")
+    cli::cli_text("Principales destinos: {paste(sprintf('%s %s%%', utils::head(cd$destinos$pais, 4), fmt_num(100 * utils::head(cd$destinos$part_depto, 4))), collapse = ', ')}.")
   }
   if (!is.null(x$social) && nrow(x$social)) {
     s <- x$social
