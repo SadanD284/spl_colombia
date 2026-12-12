@@ -61,3 +61,19 @@ test_that("base municipal e identificación de SPL", {
   expect_true(all(c("tipo", "nucleos", "lq") %in% names(id$resumen)))
   expect_s3_class(spl_mapa_identificacion(id, id$resumen$seccion[1]), "ggplot")
 })
+
+test_that("RUES por departamento", {
+  skip_red()
+  r <- spl_datos_rues()
+  expect_gt(sum(r$matriculas), 1e6)
+  expect_true(all(c("Persona natural", "Sociedad") %in% r$tipo))
+  expect_gte(length(unique(r$cod_depto)), 29)
+})
+
+test_that("capital humano por departamento", {
+  skip_red()
+  ch <- spl_datos_capital_humano()
+  expect_equal(nrow(ch), 33)
+  expect_true(all(ch$saber11_global > 150 & ch$saber11_global < 400, na.rm = TRUE))
+  expect_gt(sum(ch$matriculados, na.rm = TRUE), 1e6)
+})

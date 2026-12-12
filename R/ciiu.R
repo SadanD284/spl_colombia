@@ -68,7 +68,8 @@ spl_ciiu_a_mip <- function(ciiu4, nivel = c("mip68", "mip25", "seccion", "pib12"
 # "G4620" -> "4620"; "111" -> "0111"; valores no válidos -> NA
 limpiar_ciiu <- function(x) {
   x <- gsub("[^0-9]", "", as.character(x))
-  x[nchar(x) == 3] <- paste0("0", x[nchar(x) == 3])
-  x[!nchar(x) %in% 4 | x %in% c("0000", "9999")] <- NA_character_
+  tres <- which(nchar(x) == 3)
+  x[tres] <- paste0("0", x[tres])
+  x[is.na(x) | !nchar(x) %in% 4 | x %in% c("0000", "9999")] <- NA_character_
   x
 }

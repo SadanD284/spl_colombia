@@ -11,6 +11,9 @@ Fase 3: análisis municipal dentro del departamento.
   departamento y puntos calientes de empresas por sección CIIU.
 * Mapas: `spl_mapa_mpio()`, `spl_mapa_clusters()` y
   `spl_mapa_identificacion()`.
+* Datos nuevos: `spl_datos_rues()` (matrículas activas del RUES por
+  departamento) y `spl_datos_capital_humano()` (Saber 11 y educación
+  superior). Ambos se incluyen en `spl_perfil()` y en el reporte.
 
 # splcolombia 0.2.0
 

@@ -68,6 +68,21 @@
     descripcion = "Estados financieros NIIF - Estado de situaci\u00f3n financiera (conjunto pfdp-zks5)",
     entidad = "Superintendencia de Sociedades en datos.gov.co",
     url = "https://www.datos.gov.co/resource/pfdp-zks5.json"
+  ),
+  rues = list(
+    descripcion = "Registro \u00danico Empresarial y Social - matr\u00edculas mercantiles (conjunto c82u-588k)",
+    entidad = "Confec\u00e1maras en datos.gov.co",
+    url = "https://www.datos.gov.co/resource/c82u-588k.json"
+  ),
+  saber11 = list(
+    descripcion = "Resultados \u00fanicos Saber 11 (conjunto kgxf-xxbe)",
+    entidad = "ICFES en datos.gov.co",
+    url = "https://www.datos.gov.co/resource/kgxf-xxbe.json"
+  ),
+  snies_matricula = list(
+    descripcion = "Matr\u00edcula en educaci\u00f3n superior por programa (SNIES, conjunto 5wck-szir)",
+    entidad = "Ministerio de Educaci\u00f3n Nacional en datos.gov.co",
+    url = "https://www.datos.gov.co/resource/5wck-szir.json"
   )
 )
 

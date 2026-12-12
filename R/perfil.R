@@ -4,8 +4,9 @@
 #' especialización del departamento frente al resto del país: población y
 #' ruralidad, estructura del PIB con LQ y SLQ, disimilitud (Krugman) y
 #' concentración (HHI) de la estructura productiva, tejido empresarial de
-#' Supersociedades con LQ e intervalo de confianza, comercio exterior,
-#' indicadores sociales y concentración del valor agregado entre municipios.
+#' Supersociedades y del RUES con LQ e intervalo de confianza, comercio
+#' exterior, indicadores sociales, capital humano (Saber 11 y educación
+#' superior) y concentración del valor agregado entre municipios.
 #'
 #' Si una fuente falla (por ejemplo, sin conexión), el bloque queda vacío con
 #' el mensaje de error y el resto del perfil se arma igual.
@@ -15,6 +16,9 @@
 #'   Supersociedades, cuya primera descarga tarda unos minutos.
 #' @param solo_pymes Si es `TRUE` (por defecto) el bloque de empresas usa solo
 #'   sociedades NIIF pymes.
+#' @param rues Si es `TRUE` (por defecto, igual que `empresas`) incluye el
+#'   bloque del RUES: matrículas activas por sección CIIU con LQ e intervalo
+#'   de confianza (ver [spl_datos_rues()]).
 #' @return Un objeto de clase `spl_perfil` (una lista de `tibble`). `print()`
 #'   muestra un resumen.
 #' @export
@@ -24,7 +28,7 @@
 #' p
 #' p$pib
 #' }
-spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE) {
+spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE, rues = empresas) {
   cod <- spl_codigo_depto(depto)
   if (length(cod) != 1) cli::cli_abort("Indique un solo departamento.", call = NULL)
   dv <- spl_divipola("depto")
@@ -89,8 +93,25 @@ spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE) {
     }
   }
 
+  # RUES (matr\u00edculas activas y renovadas, todas las formas jur\u00eddicas)
+  reg <- NULL
+  if (rues) {
+    r <- bloque("rues", spl_datos_rues())
+    if (!is.null(r)) {
+      r <- r[!is.na(r$seccion), ]
+      lq_r <- lq_interno(r, "matriculas", "seccion", "cod_depto", ic = TRUE)
+      reg <- lq_r[lq_r$cod_depto == cod, ] |>
+        dplyr::rename(part_depto = "part_territorio", part_nacional = "part_referencia") |>
+        dplyr::select(-"cod_depto")
+      tipos <- r[r$cod_depto == cod, ] |>
+        dplyr::count(.data$tipo, wt = .data$matriculas, name = "matriculas")
+      attr(reg, "tipos") <- tipos
+    }
+  }
+
   comercio <- bloque("comercio", dplyr::bind_rows(spl_datos_comercio("x"), spl_datos_comercio("m")))
   social <- bloque("social", spl_datos_social())
+  capital <- bloque("capital_humano", spl_datos_capital_humano())
   vam <- bloque("municipios", spl_datos_vam(depto = cod))
   municipios <- NULL
   if (!is.null(vam)) {
@@ -116,8 +137,10 @@ spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE) {
     pib = pib,
     estructura = if (!is.null(estructura)) estructura[estructura$cod_depto == cod, ] else NULL,
     empresas = emp,
+    rues = reg,
     comercio = if (!is.null(comercio)) comercio[comercio$cod_depto == cod, ] else NULL,
     social = if (!is.null(social)) social[social$cod_depto == cod, ] else NULL,
+    capital_humano = if (!is.null(capital)) capital[capital$cod_depto == cod, ] else NULL,
     municipios = municipios,
     rankings = list(
       pob_total = ranking(pob, "pob_total"),
@@ -125,12 +148,20 @@ spl_perfil <- function(depto, empresas = TRUE, solo_pymes = TRUE) {
       pib = ranking(resumen_pib, "valor"),
       pib_pc = ranking(resumen_pib, "pib_pc_millones"),
       krugman = ranking(estructura, "krugman"),
-      ipm = ranking(social, "ipm", descendente = FALSE)
+      ipm = ranking(social, "ipm", descendente = FALSE),
+      saber11 = ranking(capital, "saber11_global"),
+      superior = ranking(capital, "matriculados_1000hab")
     ),
     errores = errores
   )
   class(perfil) <- "spl_perfil"
   perfil
+}
+
+lista_es <- function(x) {
+  if (length(x) == 0) return("ninguna")
+  if (length(x) == 1) return(x)
+  paste(paste(x[-length(x)], collapse = ", "), "y", x[length(x)])
 }
 
 fmt_num <- function(x, d = 0) {
@@ -168,7 +199,14 @@ print.spl_perfil <- function(x, ...) {
   if (!is.null(x$empresas)) {
     cli::cli_h2("Tejido empresarial (Supersociedades)")
     e <- x$empresas
-    cli::cli_text("{fmt_num(sum(e$empresas))} sociedades. Secciones CIIU con especializaci\u00f3n significativa: {.val {e$seccion[e$clasificacion == 'especializado']}}.")
+    cli::cli_text("{fmt_num(sum(e$empresas))} sociedades. Secciones CIIU con especializaci\u00f3n significativa: {lista_es(e$seccion[e$clasificacion == 'especializado'])}.")
+  }
+  if (!is.null(x$rues)) {
+    cli::cli_h2("Registro mercantil (RUES)")
+    r <- x$rues
+    tp <- attr(r, "tipos")
+    det <- if (!is.null(tp)) paste0(" (", paste(sprintf("%s: %s", tp$tipo, fmt_num(tp$matriculas)), collapse = "; "), ")") else ""
+    cli::cli_text("{fmt_num(sum(r$matriculas))} matr\u00edculas activas con actividad conocida{det}. Secciones con especializaci\u00f3n significativa: {lista_es(r$seccion[r$clasificacion == 'especializado'])}.")
   }
   if (!is.null(x$comercio) && nrow(x$comercio)) {
     cli::cli_h2("Comercio exterior")
@@ -181,6 +219,11 @@ print.spl_perfil <- function(x, ...) {
     s <- x$social
     cli::cli_h2("Condiciones sociales {s$anio}")
     cli::cli_text("Pobreza monetaria: {fmt_num(s$pobreza_monetaria, 1)}%; pobreza extrema: {fmt_num(s$pobreza_extrema, 1)}%; Gini: {fmt_num(s$gini, 3)}; IPM: {fmt_num(s$ipm, 1)}%{texto_rank(x$rankings$ipm)} (cabecera {fmt_num(s$ipm_cabecera, 1)}%, rural {fmt_num(s$ipm_rural, 1)}%).")
+  }
+  if (!is.null(x$capital_humano) && nrow(x$capital_humano)) {
+    h <- x$capital_humano
+    cli::cli_h2("Capital humano")
+    cli::cli_text("Saber 11 ({h$saber11_periodo}): puntaje global promedio {fmt_num(h$saber11_global, 1)}{texto_rank(x$rankings$saber11)}. Educaci\u00f3n superior ({h$superior_anio}): {fmt_num(h$matriculados)} matriculados, {fmt_num(h$matriculados_1000hab, 1)} por cada 1.000 habitantes{texto_rank(x$rankings$superior)}; {fmt_num(h$pct_ingenieria_ciencias, 1)}% en ingenier\u00eda y ciencias, {fmt_num(h$pct_agro, 1)}% en agronom\u00eda y veterinaria.")
   }
   if (!is.null(x$municipios)) {
     m <- x$municipios

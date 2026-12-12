@@ -81,6 +81,22 @@ if (!is.null(perfil$empresas)) {
 
 LQ calculado con el número de sociedades que reportan a la Superintendencia de Sociedades (domicilio principal), con intervalo de confianza al 95 % (Moineddin et al., 2003).
 
+### Registro mercantil (RUES)
+
+```{r rues}
+if (!is.null(perfil$rues)) {
+  d <- perfil$rues
+  tabla(data.frame(Sección = d$seccion, Matrículas = d$matriculas, `% depto` = 100 * d$part_depto,
+                   LQ = d$lq, `IC inf.` = d$lq_inf, `IC sup.` = d$lq_sup,
+                   Clasificación = d$clasificacion, check.names = FALSE),
+        digitos = c(0, 0, 1, 2, 2, 2, 0))
+} else {
+  cat("Bloque no incluido.")
+}
+```
+
+Matrículas mercantiles activas y renovadas (personas naturales, sociedades y entidades sin ánimo de lucro), asignadas al departamento de la sede de cada cámara de comercio.
+
 ## Comercio exterior
 
 ```{r comercio}
@@ -100,6 +116,24 @@ if (!is.null(perfil$social) && nrow(perfil$social)) {
   tabla(data.frame(Indicador = c("Pobreza monetaria (%)", "Pobreza extrema (%)", "Gini", "IPM total (%)", "IPM cabeceras (%)", "IPM rural (%)"),
                    Valor = c(s$pobreza_monetaria, s$pobreza_extrema, s$gini, s$ipm, s$ipm_cabecera, s$ipm_rural)),
         digitos = 3)
+}
+```
+
+## Capital humano
+
+```{r capital, results='asis'}
+h <- perfil$capital_humano
+if (!is.null(h) && nrow(h)) {
+  print(tabla(data.frame(
+    Indicador = c("Saber 11: puntaje global promedio", "Saber 11: matemáticas", "Estudiantes Saber 11",
+                  "Matriculados en educación superior", "Matriculados por 1.000 habitantes",
+                  "% en ingeniería y ciencias", "% en agronomía y veterinaria", "% en economía y administración"),
+    Valor = c(fmt(h$saber11_global), fmt(h$saber11_matematicas), fmt(h$saber11_estudiantes, 0),
+              fmt(h$matriculados, 0), fmt(h$matriculados_1000hab), fmt(h$pct_ingenieria_ciencias),
+              fmt(h$pct_agro), fmt(h$pct_economia_admin)))))
+  cat(sprintf("\nSaber 11: periodo %s, según el departamento del colegio. Educación superior: primer semestre de %s, según el departamento donde se ofrece el programa (SNIES). Son los últimos periodos publicados en datos.gov.co.\n", h$saber11_periodo, h$superior_anio))
+} else {
+  cat("Bloque no disponible.")
 }
 ```
 

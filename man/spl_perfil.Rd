@@ -4,7 +4,7 @@
 \alias{spl_perfil}
 \title{Perfil económico de un departamento}
 \usage{
-spl_perfil(depto, empresas = TRUE, solo_pymes = TRUE)
+spl_perfil(depto, empresas = TRUE, solo_pymes = TRUE, rues = empresas)
 }
 \arguments{
 \item{depto}{Nombre o código del departamento.}
@@ -14,6 +14,10 @@ Supersociedades, cuya primera descarga tarda unos minutos.}
 
 \item{solo_pymes}{Si es \code{TRUE} (por defecto) el bloque de empresas usa solo
 sociedades NIIF pymes.}
+
+\item{rues}{Si es \code{TRUE} (por defecto, igual que \code{empresas}) incluye el
+bloque del RUES: matrículas activas por sección CIIU con LQ e intervalo
+de confianza (ver \code{\link[=spl_datos_rues]{spl_datos_rues()}}).}
 }
 \value{
 Un objeto de clase \code{spl_perfil} (una lista de \code{tibble}). \code{print()}
@@ -24,8 +28,9 @@ Reúne en un solo objeto la información de la fase 1 y los indicadores de
 especialización del departamento frente al resto del país: población y
 ruralidad, estructura del PIB con LQ y SLQ, disimilitud (Krugman) y
 concentración (HHI) de la estructura productiva, tejido empresarial de
-Supersociedades con LQ e intervalo de confianza, comercio exterior,
-indicadores sociales y concentración del valor agregado entre municipios.
+Supersociedades y del RUES con LQ e intervalo de confianza, comercio
+exterior, indicadores sociales, capital humano (Saber 11 y educación
+superior) y concentración del valor agregado entre municipios.
 }
 \details{
 Si una fuente falla (por ejemplo, sin conexión), el bloque queda vacío con

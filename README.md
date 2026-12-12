@@ -134,11 +134,22 @@ spl_fuentes()
 options(splcolombia.url.pib_departamento = "https://www.dane.gov.co/files/operaciones/PIB/<nuevo-archivo>.xlsx")
 ```
 
-## Pendiente en la fase 1
+### Datos añadidos después de la fase 1
+
+| Función | Fuente |
+|---|---|
+| `spl_datos_rues()` | Matrículas mercantiles activas y renovadas del RUES por cámara, CIIU y tipo (persona natural, sociedad, ESAL), asignadas al departamento de la sede de la cámara |
+| `spl_datos_capital_humano()` | Saber 11 (puntaje global y matemáticas) y matrícula en educación superior (SNIES) por departamento; últimos periodos en datos.gov.co: 2022-4 y 2021-1 |
+
+Ambos bloques entran en `spl_perfil()` y en el reporte.
+
+## Pendiente
 
 - **Empleo por rama y departamento** (`spl_datos_empleo()`): los anexos públicos de la GEIH no traen ocupados por rama para cada departamento; requiere procesar los microdatos.
 - **Comercio por producto y país socio por departamento**: requiere los microdatos de exportaciones e importaciones.
-- **RUES por departamento** (`spl_datos_rues()`), **capital humano** (SNIES, Saber 11) e **Índice Departamental de Competitividad**.
+- **Índice Departamental de Competitividad**: su sitio no está entre los permitidos del entorno de desarrollo.
+- **Flujos del RNDC**: se ajustará el lector con los archivos reales.
+- **Fase 4**: articulación potencial (MIP regionalizada con FLQ y red de empresas).
 
 ## Notas metodológicas
 
@@ -148,6 +159,8 @@ options(splcolombia.url.pib_departamento = "https://www.dane.gov.co/files/operac
 - El municipio de Supersociedades es el del domicilio, no necesariamente el de la planta. Por eso `spl_identificar()` tiende a ubicar núcleos en las capitales y sus áreas metropolitanas aun en actividades rurales; sus resultados son exploratorios.
 - Las distancias y vecindades se calculan en la proyección oficial Origen Nacional (EPSG:9377).
 - La pobreza monetaria y el Gini solo se publican para 23 departamentos y Bogotá.
+- El RUES público no trae el municipio: cada cámara se asigna al departamento de su sede (la de Bogotá incluye 59 municipios de Cundinamarca; Guainía, Vaupés y Vichada no tienen cámara propia).
+- La matrícula en educación superior publicada en datos.gov.co llega a 2021 y Saber 11 a 2022; con `options(splcolombia.url.snies_matricula = ...)` se puede apuntar a un conjunto más reciente con las mismas columnas.
 
 ## Autor
 
