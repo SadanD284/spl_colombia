@@ -1,5 +1,8 @@
 # splcolombia 0.5.0
 
+Primera versión pública. Pendientes para próximas versiones: el Índice
+Departamental de Competitividad y los flujos del RNDC.
+
 * Datos de microdatos incluidos en el paquete: `empleo_geih` /
   `spl_datos_empleo()` (ocupados 2025 por departamento y rama, GEIH) y
   `comercio_producto`, `comercio_pais` / `spl_datos_comercio_detalle()`

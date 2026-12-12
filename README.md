@@ -13,6 +13,7 @@ Ofrecer herramientas reproducibles para identificar y caracterizar aglomeracione
 ```r
 # install.packages("pak")
 pak::pak("SadanD284/spl_colombia")
+# o bien: remotes::install_github("SadanD284/spl_colombia")
 ```
 
 En Google Colab (entorno R) se instala igual. Para que las descargas no se repitan en cada sesión, se puede guardar la caché en Google Drive:
@@ -172,11 +173,12 @@ options(splcolombia.url.pib_departamento = "https://www.dane.gov.co/files/operac
 
 Todos estos bloques entran en `spl_perfil()` y en el reporte; con el empleo, el perfil calcula LQ, SLQ e IEPT por sección. `spl_identificar()` añade los índices de Ellison-Glaeser y Maurel-Sédillot de cada sección entre los municipios. Los datos de microdatos se regeneran con `data-raw/empleo_geih.R` y `data-raw/comercio_dane.R`.
 
-## Pendiente
+## Pendiente para próximas versiones
 
-- **Índice Departamental de Competitividad**: su sitio no está entre los permitidos del entorno de desarrollo.
-- **Flujos del RNDC**: se ajustará el lector con los archivos reales.
-- **Validación de la red con el RNDC** (flujos de carga entre municipios).
+Esta es la versión inicial (0.5.0). Quedan fuera dos fuentes:
+
+- **Índice Departamental de Competitividad (IDC)**: todavía no se descarga desde el paquete.
+- **RNDC (Registro Nacional de Despachos de Carga)**: `spl_leer_rndc()` lee archivos locales con un formato flexible, pero falta ajustarlo con archivos reales, calcular los flujos de carga entre municipios y usarlos para validar la red de articulación potencial.
 
 ## Notas metodológicas
 
