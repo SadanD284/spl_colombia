@@ -142,11 +142,7 @@ spl_produccion_regional <- function(depto, peso_empresas = 0.5, anio_empresas = 
   grupo <- cm$cod_pib12[match(b$codigos, cm$cod_mip68)]
   pib <- spl_datos_pib()
   pib <- pib[!pib$cod_actividad %in% c("VA", "IMP", "PIB"), ]
-  # cod_pib12 de la correspondencia usa letras sueltas; el PIB, grupos como "D+E"
-  grupo_pib <- vapply(grupo, function(g) {
-    k <- which(vapply(strsplit(unique(pib$cod_actividad), "+", fixed = TRUE), function(p) g %in% p, logical(1)))
-    if (length(k)) unique(pib$cod_actividad)[k[1]] else NA_character_
-  }, character(1))
+  grupo_pib <- grupo_a_pib(grupo, unique(pib$cod_actividad))
   tot_g <- tapply(pib$valor, pib$cod_actividad, sum)
   dep_g <- tapply(pib$valor[pib$cod_depto == cod], pib$cod_actividad[pib$cod_depto == cod], sum)
   share_g <- as.numeric((dep_g / tot_g)[grupo_pib])
@@ -348,4 +344,17 @@ print.spl_mip_regional <- function(x, ...) {
     }
   }
   invisible(x)
+}
+
+# Asigna a cada actividad la agrupación del PIB departamental. La
+# correspondencia ya trae grupos como "D+E"; si trae una letra suelta se busca
+# el grupo del PIB que la contiene.
+grupo_a_pib <- function(grupo, codigos) {
+  partes <- strsplit(codigos, "+", fixed = TRUE)
+  vapply(grupo, function(g) {
+    if (is.na(g)) return(NA_character_)
+    if (g %in% codigos) return(g)
+    k <- which(vapply(partes, function(p) g %in% p, logical(1)))
+    if (length(k)) codigos[k[1]] else NA_character_
+  }, character(1), USE.NAMES = FALSE)
 }

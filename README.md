@@ -2,7 +2,9 @@
 
 Paquete de R para analizar el potencial de **Sistemas Productivos Locales (SPL)** a nivel departamental en Colombia.
 
-> **Estado:** versión 0.2.0. Fase 1 (datos e infraestructura) y fase 2 (perfil y estadísticas departamentales). El análisis municipal y la articulación productiva llegarán en las fases 3 y 4.
+[![Abrir el cuaderno de clase en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SadanD284/spl_colombia/blob/main/inst/notebooks/spl_clase_colab.ipynb)
+
+> **Estado:** versión 0.5.1. Datos, perfil departamental, análisis municipal y articulación potencial (fases 1 a 4).
 
 ## Objetivo
 
@@ -127,7 +129,10 @@ spl_mapa_red(spl_red_empresas(r))
 
 ## Google Colab y guía
 
-- Cuaderno para Colab con todo el recorrido: [`inst/notebooks/splcolombia_colab.ipynb`](inst/notebooks/splcolombia_colab.ipynb) (se abre en Colab con *Archivo → Abrir cuaderno → GitHub*).
+- **Cuaderno de clase** sobre Sistemas Productivos Locales, con la teoría de cada indicador, selector de departamento, ejemplo resuelto e interpretado para Atlántico y preguntas para los estudiantes: [`inst/notebooks/spl_clase_colab.ipynb`](inst/notebooks/spl_clase_colab.ipynb)  
+  [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SadanD284/spl_colombia/blob/main/inst/notebooks/spl_clase_colab.ipynb)
+- Cuaderno técnico con todo el recorrido de funciones: [`inst/notebooks/splcolombia_colab.ipynb`](inst/notebooks/splcolombia_colab.ipynb)  
+  [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SadanD284/spl_colombia/blob/main/inst/notebooks/splcolombia_colab.ipynb)
 - Guía de uso: `vignette("splcolombia")`.
 
 ### Ejemplo de la fase 1

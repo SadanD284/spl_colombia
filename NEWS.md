@@ -1,3 +1,15 @@
+# splcolombia 0.5.1
+
+* Corrige `spl_produccion_regional()`: las actividades de la MIP de las
+  agrupaciones compuestas del PIB (D+E, G+H+I, M+N, O+P+Q y R+S+T) quedaban
+  con producción regional cero, de modo que `spl_mip_regional()` subestimaba
+  el tamaño del departamento (Atlántico: 2,7 % del valor agregado nacional en
+  lugar de 4,4 %) y dejaba fuera de la red los servicios, la energía y el
+  comercio. Cambian los multiplicadores, los encadenamientos y las redes.
+* Nuevo cuaderno de clase `inst/notebooks/spl_clase_colab.ipynb`: teoría de
+  los SPL y de cada indicador, selector de departamento, ejemplo resuelto
+  de Atlántico y preguntas para estudiantes, con enlace "Abrir en Colab".
+
 # splcolombia 0.5.0
 
 Primera versión pública. Pendientes para próximas versiones: el Índice
