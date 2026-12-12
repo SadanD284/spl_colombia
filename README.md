@@ -73,6 +73,37 @@ slq <- spl_slq(sect, valor, cod_actividad, cod_depto)
 spl_mapa_depto(slq[slq$cod_actividad == "C", ], slq, centro = 0, destacar = "Atlántico")
 ```
 
+## Fase 3: análisis municipal dentro del departamento
+
+Requiere `sf` y `spdep` (`install.packages(c("sf", "spdep"))`). Todo el análisis se hace entre los municipios del departamento elegido; con menos de 30 municipios el paquete avisa que los resultados son poco estables y con menos de 8 (San Andrés) no calcula.
+
+| Función | Qué hace |
+|---|---|
+| `spl_municipios()` | Base municipal: población, ruralidad, valor agregado (total, por habitante y por grandes ramas), sociedades y polígonos |
+| `spl_empresas_mpio()` | Sociedades por municipio y sección CIIU, con ceros |
+| `spl_pesos()` | Matriz de pesos: reina, torre, k vecinos o distancia; une las islas a su vecino más cercano |
+| `spl_moran()` | I de Moran global con valor p normal y por permutación |
+| `spl_lisa()` | LISA: agrupamientos alto-alto, bajo-bajo y atípicos, con ajuste opcional por pruebas múltiples (FDR, Bonferroni) |
+| `spl_gi()` | Puntos calientes y fríos Gi* de Getis-Ord |
+| `spl_moran_bi()` | I de Moran bivariado |
+| `spl_tasa_suavizada()` | Tasas por habitante suavizadas por Bayes empírico (global o local) |
+| `spl_identificar()` | Zonas candidatas a SPL: especialización del departamento (LQ con IC) + puntos calientes de empresas por sección |
+| `spl_mapa_mpio()`, `spl_mapa_clusters()`, `spl_mapa_identificacion()` | Mapas municipales |
+
+```r
+m <- spl_municipios("Santander")
+spl_moran(m, va_pc)                       # ¿se agrupan los municipios de mayor valor agregado por habitante?
+m <- spl_lisa(m, va_pc)
+spl_mapa_clusters(m)
+m <- spl_gi(m, empresas_10mil, w = "knn", k = 5)
+spl_mapa_clusters(m, "gi")
+
+id <- spl_identificar("Santander")
+id                                        # resumen por tipo
+id$resumen
+spl_mapa_identificacion(id, "C")
+```
+
 ### Ejemplo de la fase 1
 
 ```r
@@ -114,7 +145,8 @@ options(splcolombia.url.pib_departamento = "https://www.dane.gov.co/files/operac
 - La definición de los indicadores (SLQ, IEPT, Gini intra-SPL) sigue el documento `referencias/indicadores-especializacion-concentracion-spl.md`.
 
 - La correspondencia CIIU → MIP (`ciiu_mip`) se construyó a partir de las descripciones oficiales de las 68 actividades de la MIP; conviene revisarla antes de usarla en trabajos publicados (`data-raw/ciiu_mip.R`).
-- El municipio de Supersociedades es el del domicilio, no necesariamente el de la planta.
+- El municipio de Supersociedades es el del domicilio, no necesariamente el de la planta. Por eso `spl_identificar()` tiende a ubicar núcleos en las capitales y sus áreas metropolitanas aun en actividades rurales; sus resultados son exploratorios.
+- Las distancias y vecindades se calculan en la proyección oficial Origen Nacional (EPSG:9377).
 - La pobreza monetaria y el Gini solo se publican para 23 departamentos y Bogotá.
 
 ## Autor

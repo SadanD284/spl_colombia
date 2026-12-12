@@ -1,3 +1,17 @@
+# splcolombia 0.3.0
+
+Fase 3: análisis municipal dentro del departamento.
+
+* Base municipal: `spl_municipios()` (población, valor agregado, sociedades y
+  polígonos) y `spl_empresas_mpio()` (sociedades por municipio y sección).
+* Estadística espacial: `spl_pesos()`, `spl_moran()`, `spl_lisa()`,
+  `spl_gi()`, `spl_moran_bi()` y `spl_tasa_suavizada()`. Avisa con menos de
+  30 municipios y no calcula con menos de 8.
+* `spl_identificar()`: zonas candidatas a SPL según especialización del
+  departamento y puntos calientes de empresas por sección CIIU.
+* Mapas: `spl_mapa_mpio()`, `spl_mapa_clusters()` y
+  `spl_mapa_identificacion()`.
+
 # splcolombia 0.2.0
 
 Fase 2: perfil y estadísticas departamentales.
