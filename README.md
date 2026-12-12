@@ -104,6 +104,30 @@ id$resumen
 spl_mapa_identificacion(id, "C")
 ```
 
+## Fase 4: articulación potencial
+
+| Función | Qué hace |
+|---|---|
+| `spl_produccion_regional()` | Valor agregado y producción del departamento en las 68 actividades de la MIP (PIB departamental + ingresos de las sociedades) |
+| `spl_mip_regional()` | Coeficientes técnicos regionales con FLQ de Flegg (o LQ simple / CILQ), inversa de Leontief y multiplicadores |
+| `spl_encadenamientos()` | Encadenamientos de Rasmussen-Hirschman, actividades clave/impulsoras/base y retención del multiplicador |
+| `spl_red_actividades()`, `spl_grafico_red()` | Red de articulación potencial entre actividades |
+| `spl_red_empresas()`, `spl_mapa_red()` | Red potencial de proveedores entre las sociedades del departamento, por municipios |
+
+```r
+r <- spl_mip_regional("Caldas", delta = 0.3)
+r
+spl_encadenamientos(r)
+red <- spl_red_actividades(r)
+spl_grafico_red(red)
+spl_mapa_red(spl_red_empresas(r))
+```
+
+## Google Colab y guía
+
+- Cuaderno para Colab con todo el recorrido: [`inst/notebooks/splcolombia_colab.ipynb`](inst/notebooks/splcolombia_colab.ipynb) (se abre en Colab con *Archivo → Abrir cuaderno → GitHub*).
+- Guía de uso: `vignette("splcolombia")`.
+
 ### Ejemplo de la fase 1
 
 ```r
@@ -149,7 +173,7 @@ Ambos bloques entran en `spl_perfil()` y en el reporte.
 - **Comercio por producto y país socio por departamento**: requiere los microdatos de exportaciones e importaciones.
 - **Índice Departamental de Competitividad**: su sitio no está entre los permitidos del entorno de desarrollo.
 - **Flujos del RNDC**: se ajustará el lector con los archivos reales.
-- **Fase 4**: articulación potencial (MIP regionalizada con FLQ y red de empresas).
+- **Validación de la red con el RNDC** (flujos de carga entre municipios).
 
 ## Notas metodológicas
 

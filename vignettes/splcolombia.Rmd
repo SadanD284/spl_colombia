@@ -1,0 +1,103 @@
+---
+title: "Guía de uso: sistemas productivos locales en Colombia"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Guía de uso: sistemas productivos locales en Colombia}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+Esta guía recorre el análisis del potencial de un sistema productivo local (SPL) en un departamento. Los ejemplos descargan datos públicos (DANE, Supersociedades, Confecámaras, ICFES, MEN), por eso no se ejecutan al construir el paquete. El cuaderno `system.file("notebooks", "splcolombia_colab.ipynb", package = "splcolombia")` tiene el mismo recorrido listo para Google Colab.
+
+```{r}
+library(splcolombia)
+depto <- "Caldas"
+```
+
+## 1. Datos
+
+Todas las funciones `spl_datos_*()` devuelven tablas con códigos DIVIPOLA (`cod_depto`, `cod_mpio`) y guardan las descargas en caché (`spl_cache_dir()`). `spl_fuentes()` lista las fuentes y sus direcciones, que se pueden cambiar con `options(splcolombia.url.<clave> = ...)` cuando una entidad publica un archivo nuevo.
+
+| Función | Contenido |
+|---|---|
+| `spl_datos_pib()` | PIB departamental por 12 agrupaciones de actividades |
+| `spl_datos_vam()` | Valor agregado municipal por grandes ramas |
+| `spl_datos_poblacion()` | Población, ruralidad y densidad |
+| `spl_datos_social()` | Pobreza monetaria, Gini e IPM |
+| `spl_datos_comercio()` | Exportaciones e importaciones |
+| `spl_datos_supersoc()` | Sociedades con CIIU, municipio, ingresos y activos |
+| `spl_datos_rues()` | Matrículas mercantiles activas por departamento |
+| `spl_datos_capital_humano()` | Saber 11 y matrícula en educación superior |
+| `spl_datos_mip()`, `spl_datos_mupni()` | Matriz insumo-producto y MUPNI |
+
+## 2. Especialización del departamento
+
+```{r}
+p <- spl_perfil(depto)
+p
+spl_grafico_estructura(p)
+spl_perfil_reporte(depto)
+```
+
+Los indicadores se pueden calcular para cualquier tabla en formato largo (territorio, sector, valor):
+
+- `spl_lq()`: cociente de localización \(LQ_{ij} = (x_{ij}/x_i)/(x_j/x)\), su versión simétrica y, para conteos, el intervalo de confianza de Moineddin et al. (2003).
+- `spl_slq()`: SLQ de O'Donoghue y Gleave (2004), el logaritmo del LQ estandarizado entre territorios; especialización significativa si supera 1,96 (o 1,65).
+- `spl_iept()`: índice de especialización productiva territorial, empleo del sector por habitante frente al nacional, con umbral 1,5.
+- `spl_krugman()`, `spl_hhi()`, `spl_vcr()`, `spl_gini()` y `spl_ranking()`.
+
+## 3. Análisis municipal
+
+```{r}
+m <- spl_municipios(depto)
+spl_moran(m, va_pc)
+m <- spl_lisa(m, va_pc)
+spl_mapa_clusters(m)
+
+m <- spl_tasa_suavizada(m, n_empresas, pob_total)
+m <- spl_gi(m, tasa_suavizada)
+spl_mapa_clusters(m, "gi")
+```
+
+La matriz de pesos se elige con `w` (`"reina"`, `"torre"`, `"knn"` con `k`, `"distancia"`) o se construye con `spl_pesos()`. Por defecto LISA y Gi* no corrigen por pruebas múltiples, como GeoDa; `ajuste = "fdr"` aplica Benjamini-Hochberg (conviene subir `nsim`).
+
+`spl_identificar()` combina la especialización del departamento en cada sección CIIU (LQ de sociedades con intervalo de confianza) con los puntos calientes Gi* de la tasa suavizada de sociedades por habitante:
+
+```{r}
+id <- spl_identificar(depto, municipios = m)
+id$resumen
+spl_mapa_identificacion(id, "C")
+```
+
+## 4. Articulación potencial
+
+`spl_produccion_regional()` estima el valor agregado y la producción del departamento en las 68 actividades de la MIP: reparte cada agrupación del PIB departamental entre sus actividades y, dentro de cada agrupación, ajusta con los ingresos de las sociedades (`peso_empresas`).
+
+`spl_mip_regional()` regionaliza los coeficientes técnicos de origen nacional con el FLQ de Flegg:
+
+\[ FLQ_{ij} = \lambda \frac{LQ_i}{LQ_j}, \qquad \lambda = [\log_2(1 + VA_r/VA_n)]^{\delta}, \qquad r_{ij} = a_{ij} \min(FLQ_{ij}, 1). \]
+
+```{r}
+r <- spl_mip_regional(depto, delta = 0.3)
+spl_encadenamientos(r)
+```
+
+Los encadenamientos de Rasmussen-Hirschman clasifican las actividades en *clave* (hacia atrás y hacia adelante mayores que 1), *impulsoras*, *base* e *independientes*; la `retencion` compara el multiplicador regional con el nacional.
+
+```{r}
+red <- spl_red_actividades(r, umbral = 0.01)
+spl_grafico_red(red)
+
+v <- spl_red_empresas(r)
+spl_mapa_red(v)
+```
+
+## Advertencias
+
+- Supersociedades ubica a las sociedades en su domicilio, que no siempre es el municipio donde producen, y cubre solo a las obligadas a reportar.
+- El RUES público no trae municipio; cada cámara se asigna al departamento de su sede.
+- La red de empresas es potencial: describe compras posibles según la estructura técnica nacional, no compras observadas.

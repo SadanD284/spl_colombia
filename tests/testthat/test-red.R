@@ -77,3 +77,19 @@ test_that("capital humano por departamento", {
   expect_true(all(ch$saber11_global > 150 & ch$saber11_global < 400, na.rm = TRUE))
   expect_gt(sum(ch$matriculados, na.rm = TRUE), 1e6)
 })
+
+test_that("MIP regional, red y mapa", {
+  skip_red()
+  r <- spl_mip_regional("Caldas", anio_empresas = 2024)
+  expect_s3_class(r, "spl_mip_regional")
+  expect_equal(dim(r$A), c(68, 68))
+  expect_true(all(r$encadenamientos$retencion <= 1 + 1e-8, na.rm = TRUE))
+  p <- r$produccion
+  expect_equal(sum(p$va_regional) / sum(p$va_nacional), 0.017, tolerance = 0.3)
+  red <- spl_red_actividades(r)
+  expect_gt(nrow(red$enlaces), 10)
+  expect_s3_class(spl_grafico_red(red), "ggplot")
+  v <- spl_red_empresas(r, anio_empresas = 2024)
+  expect_true(all(c("mpio_de", "mpio_a", "vinculos") %in% names(v)))
+  expect_s3_class(spl_mapa_red(v), "ggplot")
+})

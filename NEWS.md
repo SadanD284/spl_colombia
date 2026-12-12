@@ -1,3 +1,16 @@
+# splcolombia 0.4.0
+
+Fase 4: articulación potencial.
+
+* `spl_produccion_regional()` y `spl_mip_regional()`: MIP regional con FLQ
+  (también LQ simple y CILQ), inversa de Leontief y multiplicadores.
+* `spl_encadenamientos()`: Rasmussen-Hirschman, actividades clave e
+  impulsoras y retención regional del multiplicador.
+* Redes: `spl_red_actividades()`, `spl_grafico_red()`, `spl_red_empresas()` y
+  `spl_mapa_red()`.
+* Cuaderno de Google Colab (`inst/notebooks`) y guía de uso
+  (`vignette("splcolombia")`).
+
 # splcolombia 0.3.0
 
 Fase 3: análisis municipal dentro del departamento.
