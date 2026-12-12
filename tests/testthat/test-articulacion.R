@@ -52,3 +52,11 @@ test_that("la correspondencia MIP -> CPC cubre las 68 actividades", {
   expect_setequal(names(cc), splcolombia::mip_actividades$cod_mip68)
   expect_true(all(nchar(unlist(cc)) >= 2))
 })
+
+test_that("cada actividad de la MIP recibe su agrupación del PIB departamental", {
+  codigos <- c("A", "B", "C", "D+E", "F", "G+H+I", "J", "K", "L", "M+N", "O+P+Q", "R+S+T")
+  expect_equal(grupo_a_pib(c("D+E", "G", "C", NA, "X"), codigos),
+               c("D+E", "G+H+I", "C", NA, NA))
+  grupos <- unique(splcolombia::ciiu_mip$cod_pib12)
+  expect_false(anyNA(grupo_a_pib(grupos, codigos)))
+})
