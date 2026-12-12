@@ -1,6 +1,81 @@
+# Correspondencia (hecha a mano) entre las 68 actividades de la MIP y las
+# divisiones CPC de productos de la MUPNI: el producto principal de cada
+# actividad. Sirve para actualizar la parte importada de los insumos.
+.mip_cpc <- list(
+  "A0101" = "01", "003" = "01", "A0102" = "02", "A02" = "03", "A03" = "04",
+  "17" = "11", "018" = "12+13", "021-022" = "86", "019" = "14", "020" = c("15", "16"),
+  "023-024-025" = "21", "026" = "21", "027" = "22", "028-032-035" = "23", "029" = "23",
+  "030-031" = "23", "033" = "23", "034" = c("21", "23"), "036" = c("24", "25"),
+  "037" = c("26", "27"), "038" = "28", "039" = "29", "040" = "31", "041-042" = "32",
+  "043-044" = "33", "045-046" = "34", "047" = "35", "048" = "36", "049" = "37",
+  "050-051" = c("41", "42"), "052" = c("45", "46", "47", "48"), "053-057" = c("43", "44", "87"),
+  "054" = "49", "055" = "38", "056" = "38", "058-059-060" = c("17", "69"), "061" = c("17", "69"),
+  "062" = c("18", "69"), "063" = "94", "064" = c("39", "94"), "066" = "94", "065" = c("39", "89"),
+  "067" = "53", "068" = "53", "069" = "54", "070" = "61+62", "071" = "87",
+  "072-074" = "64+65+66", "073" = "64+65+66", "075" = "64+65+66", "076" = "67", "077" = "68",
+  "078" = "63", "079-080" = "63", "081-082-084" = c("89", "84"), "083" = "84",
+  "085-086" = "71", "087" = "71", "088" = "71", "089" = "72", "090-093" = c("81", "82", "83"),
+  "094-097" = c("73", "85"), "098-099" = "91", "100-101" = "92", "102-103" = "93",
+  "104-106" = "96", "107-108" = c("95", "97"), "109" = "98"
+)
+
+#' Participación importada de los insumos por actividad
+#'
+#' Actualiza, para cada actividad de la MIP 2021, la parte de su producción
+#' usada como insumo que se importa del exterior, con el cambio que muestra
+#' la MUPNI entre el año de la MIP y su año más reciente.
+#'
+#' @param anio_mupni Año de la MUPNI al que se actualiza. Por defecto, el
+#'   último publicado.
+#' @return Un `tibble` con `cod_mip68`, `actividad`, `cpc` (divisiones de
+#'   productos de la MUPNI asociadas), `importado_mip` (participación
+#'   importada en el uso intermedio, MIP 2021), `cambio_mupni` (cociente
+#'   entre la participación importada de esas divisiones en la MUPNI del año
+#'   pedido y en la del año de la MIP) e `importado_actualizado`
+#'   (`importado_mip * cambio_mupni`, acotado entre 0 y 0,95).
+#' @details Se usa el cambio y no el nivel de la MUPNI para conservar el
+#'   detalle de la MIP: varias actividades (por ejemplo, café y otros
+#'   cultivos) comparten una misma división de productos en la MUPNI. La
+#'   correspondencia entre actividades y divisiones CPC se hizo a mano a
+#'   partir del producto principal de cada actividad (ver `.mip_cpc` en el
+#'   código fuente).
+#' @export
+spl_participacion_importada <- function(anio_mupni = NULL) {
+  nac <- spl_datos_mip("nacional", "actividad")
+  imp <- spl_datos_mip("importada", "actividad")
+  cod <- colnames(nac$Z)
+  un_mip <- rowSums(nac$Z[cod, ])
+  ui_mip <- rowSums(imp$Z[cod, ])
+  m_mip <- ifelse(un_mip + ui_mip > 0, ui_mip / (un_mip + ui_mip), 0)
+  part <- function(anio) {
+    mn <- spl_datos_mupni("nacional", anio = anio)
+    mi <- spl_datos_mupni("importado", anio = anio)
+    list(un = rowSums(mn$Z), ui = rowSums(mi$Z[rownames(mn$Z), ]), anio = mn$meta$anio)
+  }
+  fin <- part(anio_mupni)
+  ini <- part(nac$meta$anio)
+  share <- function(pp, p) {
+    if (is.null(p) || !all(p %in% names(pp$un))) return(NA_real_)
+    tot <- sum(pp$un[p]) + sum(pp$ui[p])
+    if (tot <= 0) NA_real_ else sum(pp$ui[p]) / tot
+  }
+  cambio <- vapply(cod, function(k) {
+    a <- share(ini, .mip_cpc[[k]])
+    b <- share(fin, .mip_cpc[[k]])
+    if (is.na(a) || is.na(b) || a <= 0) 1 else b / a
+  }, numeric(1))
+  tibble::tibble(
+    cod_mip68 = cod, actividad = nac$columnas$nombre[match(cod, nac$columnas$codigo)],
+    cpc = vapply(cod, function(k) paste(.mip_cpc[[k]], collapse = ", "), character(1)),
+    importado_mip = unname(m_mip), cambio_mupni = unname(cambio),
+    importado_actualizado = pmin(pmax(unname(m_mip * cambio), 0), 0.95),
+    anio_mupni = fin$anio
+  )
+}
+
 # Datos nacionales de la MIP por actividad: coeficientes técnicos de origen
 # nacional, producción y valor agregado
-mip_base <- function() {
+mip_base <- function(importaciones = "mip") {
   nac <- spl_datos_mip("nacional", "actividad")
   tot <- spl_datos_mip("total", "actividad")
   ex <- tot$filas_extra
@@ -13,8 +88,18 @@ mip_base <- function() {
   va <- va[cod]
   A <- sweep(nac$Z[cod, cod], 2, x, "/")
   A[!is.finite(A)] <- 0
+  if (importaciones == "mupni") {
+    # Estructura t\u00e9cnica total de 2021 con la participaci\u00f3n importada de la MUPNI
+    imp <- spl_datos_mip("importada", "actividad")
+    At <- sweep(nac$Z[cod, cod] + imp$Z[cod, cod], 2, x, "/")
+    At[!is.finite(At)] <- 0
+    pm <- spl_participacion_importada()
+    m <- pm$importado_actualizado[match(cod, pm$cod_mip68)]
+    A <- At * (1 - m)
+  }
   nombres <- nac$columnas$nombre[match(cod, nac$columnas$codigo)]
-  list(A = A, x = x, va = va, codigos = cod, nombres = nombres, anio = nac$meta$anio)
+  list(A = A, x = x, va = va, codigos = cod, nombres = nombres, anio = nac$meta$anio,
+       importaciones = importaciones)
 }
 
 #' Producción regional estimada por actividad de la MIP
@@ -107,6 +192,11 @@ spl_produccion_regional <- function(depto, peso_empresas = 0.5, anio_empresas = 
 #'   [spl_slq()].
 #' @param delta Parámetro \eqn{\delta} del FLQ (entre 0 y 1). Por defecto
 #'   0,3, el valor más usado en la literatura empírica.
+#' @param importaciones Cómo separar los insumos importados del exterior:
+#'   `"mupni"` (por defecto) toma la estructura técnica total de la MIP 2021 y
+#'   le quita la participación importada de cada actividad actualizada con
+#'   el cambio que muestra la MUPNI (ver [spl_participacion_importada()]);
+#'   `"mip"` usa la parte nacional de la MIP 2021 tal cual.
 #' @param produccion Opcional. Salida de [spl_produccion_regional()]; si no
 #'   se da, se calcula con sus valores por defecto.
 #' @param ... Otros argumentos para [spl_produccion_regional()].
@@ -138,12 +228,13 @@ spl_produccion_regional <- function(depto, peso_empresas = 0.5, anio_empresas = 
 #' spl_encadenamientos(r)
 #' }
 spl_mip_regional <- function(depto, metodo = c("flq", "lq_simple", "cilq"), delta = 0.3,
-                             produccion = NULL, ...) {
+                             importaciones = c("mupni", "mip"), produccion = NULL, ...) {
   metodo <- match.arg(metodo)
+  importaciones <- match.arg(importaciones)
   if (delta < 0 || delta >= 1) cli::cli_abort("{.arg delta} debe estar en [0, 1).")
   cod <- spl_codigo_depto(depto)
   if (is.null(produccion)) produccion <- spl_produccion_regional(cod, ...)
-  b <- mip_base()
+  b <- mip_base(importaciones)
   produccion <- produccion[match(b$codigos, produccion$cod_mip68), ]
   reg <- regionalizar(b$A, produccion$lq, sum(produccion$va_regional) / sum(produccion$va_nacional),
                       metodo, delta)
@@ -154,7 +245,7 @@ spl_mip_regional <- function(depto, metodo = c("flq", "lq_simple", "cilq"), delt
     depto = splcolombia::divipola$depto[match(cod, splcolombia::divipola$cod_depto)],
     cod_depto = cod, A = A, L = L, produccion = produccion,
     nombres = b$nombres, lambda = if (metodo == "flq") lambda else NA_real_,
-    metodo = metodo, delta = delta, anio_mip = b$anio
+    metodo = metodo, delta = delta, anio_mip = b$anio, importaciones = importaciones
   )
   res$encadenamientos <- encadenamientos_interno(L, b$codigos, b$nombres, produccion$va_regional,
                                                  L_nac = leontief(b$A))

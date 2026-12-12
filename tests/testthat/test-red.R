@@ -93,3 +93,13 @@ test_that("MIP regional, red y mapa", {
   expect_true(all(c("mpio_de", "mpio_a", "vinculos") %in% names(v)))
   expect_s3_class(spl_mapa_red(v), "ggplot")
 })
+
+test_that("participación importada actualizada con la MUPNI", {
+  skip_red()
+  pm <- spl_participacion_importada()
+  expect_equal(nrow(pm), 68)
+  expect_true(all(pm$importado_actualizado >= 0 & pm$importado_actualizado <= 0.95))
+  r <- spl_mip_regional("Caldas", importaciones = "mupni", anio_empresas = 2024)
+  expect_equal(r$importaciones, "mupni")
+  expect_true(all(is.finite(r$L)))
+})

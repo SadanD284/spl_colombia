@@ -110,6 +110,7 @@ spl_mapa_identificacion(id, "C")
 |---|---|
 | `spl_produccion_regional()` | Valor agregado y producción del departamento en las 68 actividades de la MIP (PIB departamental + ingresos de las sociedades) |
 | `spl_mip_regional()` | Coeficientes técnicos regionales con FLQ de Flegg (o LQ simple / CILQ), inversa de Leontief y multiplicadores |
+| `spl_participacion_importada()` | Parte importada de los insumos por actividad, MIP 2021 actualizada con el cambio de la MUPNI (correspondencia actividades MIP → divisiones CPC hecha a mano); `spl_mip_regional()` la usa por defecto |
 | `spl_encadenamientos()` | Encadenamientos de Rasmussen-Hirschman, actividades clave/impulsoras/base y retención del multiplicador |
 | `spl_red_actividades()`, `spl_grafico_red()` | Red de articulación potencial entre actividades |
 | `spl_red_empresas()`, `spl_mapa_red()` | Red potencial de proveedores entre las sociedades del departamento, por municipios |
@@ -173,7 +174,6 @@ Todos estos bloques entran en `spl_perfil()` y en el reporte; con el empleo, el 
 
 ## Pendiente
 
-- **MUPNI en la regionalización**: la MUPNI agrupa productos de otra forma que la MIP por actividad; por ahora la regionalización usa la parte nacional de la MIP 2021.
 - **Índice Departamental de Competitividad**: su sitio no está entre los permitidos del entorno de desarrollo.
 - **Flujos del RNDC**: se ajustará el lector con los archivos reales.
 - **Validación de la red con el RNDC** (flujos de carga entre municipios).

@@ -8,6 +8,7 @@ spl_mip_regional(
   depto,
   metodo = c("flq", "lq_simple", "cilq"),
   delta = 0.3,
+  importaciones = c("mupni", "mip"),
   produccion = NULL,
   ...
 )
@@ -22,6 +23,12 @@ localización simple) o \code{"cilq"} (entre industrias). Se llama
 
 \item{delta}{Parámetro \eqn{\delta} del FLQ (entre 0 y 1). Por defecto
 0,3, el valor más usado en la literatura empírica.}
+
+\item{importaciones}{Cómo separar los insumos importados del exterior:
+\code{"mupni"} (por defecto) toma la estructura técnica total de la MIP 2021 y
+le quita la participación importada de cada actividad actualizada con
+el cambio que muestra la MUPNI (ver \code{\link[=spl_participacion_importada]{spl_participacion_importada()}});
+\code{"mip"} usa la parte nacional de la MIP 2021 tal cual.}
 
 \item{produccion}{Opcional. Salida de \code{\link[=spl_produccion_regional]{spl_produccion_regional()}}; si no
 se da, se calcula con sus valores por defecto.}

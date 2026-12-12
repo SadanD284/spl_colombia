@@ -6,6 +6,9 @@
   (exportaciones e importaciones 2025 por partida y país).
 * `spl_perfil()` y el reporte incluyen empleo con LQ, SLQ e IEPT y el
   comercio por sección del SA con VCR y socios.
+* `spl_participacion_importada()`: actualiza la parte importada de los
+  insumos de la MIP 2021 con el cambio de la MUPNI (2021 a 2023);
+  `spl_mip_regional(importaciones = "mupni")` es el nuevo valor por defecto.
 * `spl_ellison_glaeser()`: índices de Ellison-Glaeser y Maurel-Sédillot;
   `spl_identificar()` los reporta por sección.
 

@@ -46,3 +46,9 @@ test_that("encadenamientos de Rasmussen-Hirschman", {
   expect_equal(e$multiplicador, unname(colSums(L)))
   expect_true(all(e$tipo %in% c("Clave", "Impulsor", "Base", "Independiente")))
 })
+
+test_that("la correspondencia MIP -> CPC cubre las 68 actividades", {
+  cc <- splcolombia:::.mip_cpc
+  expect_setequal(names(cc), splcolombia::mip_actividades$cod_mip68)
+  expect_true(all(nchar(unlist(cc)) >= 2))
+})
